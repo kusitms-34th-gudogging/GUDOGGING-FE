@@ -52,20 +52,16 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
-      # 네이티브 지문(deploy.yml과 같은 기준)이 같으면 prebuild 결과(ios/, Pods 포함)를 그대로 씀
-      # 다르면 ios/는 새로 만들고(낡은 네이티브 방지), Xcode 중간 결과만 최근 것으로 증분 빌드
+      # 네이티브 지문(deploy.yml과 같은 기준)이 같으면 빌드한 .app을 그대로 쓰고 JS 번들만 새로 넣음
+      # ios/·DerivedData 캐시는 맞아도 빌드가 22~30분 걸려 .app을 캐시 (2026-11 실행 기록)
       - name: Native fingerprint
         id: fp
         run: echo "hash=$(node -e "const p=require.resolve('@expo/fingerprint',{paths:[require.resolve('expo/package.json')]}); require(p).createFingerprintAsync('.').then(f=>console.log(f.hash))")" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
+        id: app-cache
         with:
-          path: ios
-          key: e2e-ios-${{ steps.fp.outputs.hash }}
-      - uses: actions/cache@v4
-        with:
-          path: ~/Library/Developer/Xcode/DerivedData
-          key: e2e-derived-${{ steps.fp.outputs.hash }}
-          restore-keys: e2e-derived-
+          path: e2e-build/app.app
+          key: e2e-app-${{ steps.fp.outputs.hash }}
 
       # Maestro CLI는 Java 17 필요
       - uses: actions/setup-java@v4
@@ -89,9 +85,31 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           echo "UDID=$UDID" >> "$GITHUB_ENV"
 
-      # prebuild → pod install → Release 빌드 → 시뮬레이터 설치까지 (로컬에서 쓰는 명령과 같음)
+      # 네이티브가 바뀌었을 때만 빌드. JS 번들은 아래 단계에서 넣어서 여기선 건너뜀 (SKIP_BUNDLING)
+      # 팀 없이 로컬 서명(-): Apple 로그인·푸시 entitlement가 있으면 expo run:ios가 인증서를 요구해 실패함 (2026-11-22 실행)
+      # 서명을 아예 끄면(CODE_SIGNING_ALLOWED=NO) 시뮬레이터 entitlements가 빠져 키체인(SecureStore)이 -34018로 실패함
+      # 프로젝트 이름 app: prebuild가 한글 앱 이름 대신 쓰는 이름
       - name: Build app
-        run: npx expo run:ios --configuration Release --no-bundler --device "$UDID"
+        if: steps.app-cache.outputs.cache-hit != 'true'
+        run: |
+          npx expo prebuild -p ios --clean
+          SKIP_BUNDLING=1 xcodebuild -workspace ios/app.xcworkspace -scheme app -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath e2e-build/dd \
+            ARCHS=arm64 CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= -quiet
+          mv e2e-build/dd/Build/Products/Release-iphonesimulator/app.app e2e-build/app.app
+
+      # 이번 커밋의 JS 번들·이미지와 expo-updates 매니페스트를 .app에 넣고 설치 (Xcode 빌드 단계가 하는 일과 같음)
+      - name: Bundle JS and install
+        run: |
+          APP=e2e-build/app.app
+          npx expo export:embed --platform ios --dev false --bytecode \
+            --entry-file "$(node -p "require.resolve('expo-router/entry')")" \
+            --bundle-output "$APP/main.jsbundle" --assets-dest "$APP"
+          UPDATES=$(dirname "$(node -p "require.resolve('expo-updates/package.json')")")
+          node "$UPDATES/utils/build/createUpdatesResources.js" ios "$PWD" "$APP/EXUpdates.bundle" all "" production
+          # 번들을 바꿨으니 다시 서명 (entitlements는 바이너리 안이라 유지됨)
+          codesign --force --sign - "$APP"
+          xcrun simctl install "$UDID" "$APP"
 
       - name: Start mock server
         run: |

@@ -1,5 +1,7 @@
 # 직접 등록: 서비스 선택 → 결제 정보 저장(기본값) → 등록 → 홈·구독 관리에 보임
 appId: com.subscribers.gudogging
+onFlowStart:
+  - runScript: subflows/reset-mock.js
 ---
 - runFlow: subflows/login.yml
 - tapOn:

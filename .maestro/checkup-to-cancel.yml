@@ -1,6 +1,8 @@
 # 점검(3문항 모두 가장 부정) → 결과에서 해지 → 이유 선택 → 해지 안내 → 외부 해지 화면 갔다 와서 해지 완료 → 구독 종료
 # → 재등록(다음 결제일 다이얼) → 다시 구독 중
 appId: com.subscribers.gudogging
+onFlowStart:
+  - runScript: subflows/reset-mock.js
 ---
 - runFlow: subflows/login.yml
 - tapOn:

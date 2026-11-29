@@ -11,7 +11,7 @@ paths:
 
 - Maestro는 빌드된 앱을 밖에서 조작함. 앱에 넣는 코드·네이티브 설정이 없어 CNG와 맞음
 - EAS Workflows `type: maestro` job은 쓰지 않음: 무료 플랜에서 실행 불가 ([Expo pricing](https://expo.dev/pricing)), workflow 안의 빌드도 iOS 빌드 한도에서 빠짐
-- 대신 앱은 로컬 Xcode로 시뮬레이터 빌드 (서명 불필요, EAS 횟수 무관)
+- 대신 앱은 로컬 Xcode로 시뮬레이터 빌드 (CI는 인증서 없이, EAS 횟수 무관)
 
 ## E2E 대상 고르기
 
@@ -120,12 +120,13 @@ appId: com.subscribers.gudogging
 - 준비 (한 번): Java 17 (`brew install openjdk@17` + PATH), Maestro CLI (`curl -Ls "https://get.maestro.mobile.dev" | bash`). 앱이 아니라 Mac에 설치
 - 빌드 (처음, 앱 코드가 바뀌었을 때): `EXPO_PUBLIC_E2E=1 EXPO_PUBLIC_API_URL=http://localhost:9090 npx expo run:ios --configuration Release --no-bundler`
   - `ios/`가 없으면 prebuild가 돌며 `package.json` `scripts`를 바꿈 → 커밋하지 말고 되돌림 (`.claude/docs/deploy.md`)
-- 실행: `E2E=1 pnpm mock`을 띄워 두고 `sh scripts/e2e.sh` (플로우마다 초기화 후 `maestro test`, 실패해도 끝까지 돌고 마지막에 실패한 플로우를 모아 보여 줌. 하나만 돌릴 땐 `sh scripts/e2e.sh .maestro/{도메인}-{여정}.yml`)
+- 실행: `E2E=1 pnpm mock`을 띄워 두고 `sh scripts/e2e.sh` (`maestro test`를 한 번만 띄워 이어서 돌림. 목서버 초기화는 플로우마다 `onFlowStart`의 `subflows/reset-mock.js`라 새 플로우에도 넣음. 실패해도 끝까지 돌고 마지막에 결과를 모아 보여 줌. 하나만 돌릴 땐 `sh scripts/e2e.sh .maestro/{도메인}-{여정}.yml`)
   - 켜진 시뮬레이터가 하나여야 함 (여러 대면 Maestro가 아무거나 고름). E2E 도중엔 같은 시뮬레이터에서 Expo Go·개발 서버를 쓰지 않음
   - `package.json` `scripts`에 넣지 않음: 네이티브 지문(`packageJson:scripts`)이 바뀌어 dev 머지 때 EAS 빌드가 돎
 - `auth-login-to-home` 기준 약 70초 (로컬 iPhone 시뮬레이터)
 - CI(`.github/workflows/e2e.yml`): PR에서는 돌리지 않음 (첫 빌드 30분 넘게 걸림). dev 머지 중 앱·목서버·플로우가 바뀐 것(`paths`)과 Actions 탭 수동 실행만, 7개 전체. dev 머지 때 E2E가 실패해도 배포(`deploy.yml`)는 막지 않음
-  - 캐시 없는 첫 실행 약 52분 (빌드 28분 · 플로우 7개 20분). 캐시는 `ios/`·DerivedData를 네이티브 지문 키로. PR에서 만든 캐시는 그 PR만 써서 dev 첫 실행은 다시 전체 빌드
+  - 캐시 없는 첫 실행 약 52분 (빌드 28분 · 플로우 7개 20분). 빌드한 `.app`을 네이티브 지문 키로 캐시하고, 지문이 같으면 빌드 없이 JS 번들만 새로 넣음. PR에서 만든 캐시는 그 PR만 써서 dev 첫 실행은 다시 전체 빌드
+  - CI 빌드는 팀 없이 로컬 서명(`CODE_SIGN_IDENTITY=-`). Apple 로그인·푸시 entitlement가 있으면 `expo run:ios`가 시뮬레이터 빌드에도 인증서를 요구하는데 runner엔 없음. 서명을 아예 끄면(`CODE_SIGNING_ALLOWED=NO`) 키체인이 `-34018`로 실패해 로그인이 안 됨
 - 로컬 실행은 플로우가 지나가는 화면·`testID`·목서버 핸들러를 바꿨을 때 관련 플로우만. 문서·스타일만 바꾼 PR은 생략. PR에서 전체를 보려면 Actions 탭 수동 실행
 
 ## 이럴 때 더 읽기

@@ -1,5 +1,7 @@
 # 목록에 없는 서비스를 키보드로 직접 입력해 등록 → 구독 관리에 보임
 appId: com.subscribers.gudogging
+onFlowStart:
+  - runScript: subflows/reset-mock.js
 ---
 - runFlow: subflows/login.yml
 - tapOn:

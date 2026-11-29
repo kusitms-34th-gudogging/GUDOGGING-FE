@@ -1,6 +1,8 @@
 # 신규 가입자: 로그인 → 온보딩 → 알림 권한 → 구독 추가 건너뛰기 → 홈
 # 목서버를 새로 띄운 뒤 첫 로그인이어야 온보딩으로 감 (mocks/handlers/auth.ts isNewUser)
 appId: com.subscribers.gudogging
+onFlowStart:
+  - runScript: subflows/reset-mock.js
 ---
 - launchApp:
     clearState: true

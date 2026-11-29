@@ -1,5 +1,7 @@
 # 회원 탈퇴: 마이페이지 → 탈퇴 → 완료 → 로그인 화면 → 다시 로그인하면 신규 가입(온보딩)
 appId: com.subscribers.gudogging
+onFlowStart:
+  - runScript: subflows/reset-mock.js
 ---
 - runFlow: subflows/login.yml
 - tapOn:
