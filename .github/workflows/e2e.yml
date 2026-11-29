@@ -31,18 +31,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  e2e:
+  # 앱(.app)을 한 번 만들어 아래 E2E job들이 나눠 씀. 시뮬레이터는 필요 없음
+  build:
     runs-on: macos-latest
-    # GitHub runner 빌드가 28~50분 걸려 60분이면 E2E 도중 끊김 (2026-11-19 실행 기준)
-    timeout-minutes: 120
+    # GitHub runner 네이티브 빌드가 17~37분 (2026-11 실행 기록)
+    timeout-minutes: 60
     env:
-      # 앱은 runner 안의 목서버를 봄. Release 빌드라 이 값이 번들에 박힘 (개발 빌드는 .env.local이 덮어씀)
+      # 앱은 runner 안의 목서버를 봄. Release 번들이라 이 값이 박힘 (개발 빌드는 .env.local이 덮어씀)
       EXPO_PUBLIC_API_URL: http://localhost:9090
       # 네이티브 로그인 창(Apple·Google)은 Maestro로 못 누름 → 창 없이 임시 토큰으로 로그인 (useLogin.ts)
       EXPO_PUBLIC_E2E: '1'
       CI: 1
-      # 기본 15초(ms 단위)면 첫 플로우에서 iOS 드라이버가 늦게 떠 실패함 (2026-11-21 실행)
-      MAESTRO_DRIVER_STARTUP_TIMEOUT: 180000
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -62,6 +61,63 @@ jobs:
         with:
           path: e2e-build/app.app
           key: e2e-app-${{ steps.fp.outputs.hash }}
+
+      # 네이티브가 바뀌었을 때만 빌드. JS 번들은 아래 단계에서 넣어서 여기선 건너뜀 (SKIP_BUNDLING)
+      # 팀 없이 로컬 서명(-): Apple 로그인·푸시 entitlement가 있으면 expo run:ios가 인증서를 요구해 실패함 (2026-11-22 실행)
+      # 서명을 아예 끄면(CODE_SIGNING_ALLOWED=NO) 시뮬레이터 entitlements가 빠져 키체인(SecureStore)이 -34018로 실패함
+      # 프로젝트 이름 app: prebuild가 한글 앱 이름 대신 쓰는 이름
+      - name: Build app
+        if: steps.app-cache.outputs.cache-hit != 'true'
+        run: |
+          npx expo prebuild -p ios --clean
+          SKIP_BUNDLING=1 xcodebuild -workspace ios/app.xcworkspace -scheme app -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath e2e-build/dd \
+            ARCHS=arm64 CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= -quiet
+          mv e2e-build/dd/Build/Products/Release-iphonesimulator/app.app e2e-build/app.app
+
+      # 이번 커밋의 JS 번들·이미지와 expo-updates 매니페스트를 .app에 넣음 (Xcode 빌드 단계가 하는 일과 같음)
+      - name: Bundle JS
+        run: |
+          APP=e2e-build/app.app
+          npx expo export:embed --platform ios --dev false --bytecode \
+            --entry-file "$(node -p "require.resolve('expo-router/entry')")" \
+            --bundle-output "$APP/main.jsbundle" --assets-dest "$APP"
+          UPDATES=$(dirname "$(node -p "require.resolve('expo-updates/package.json')")")
+          node "$UPDATES/utils/build/createUpdatesResources.js" ios "$PWD" "$APP/EXUpdates.bundle" all "" production
+          # 번들을 바꿨으니 다시 서명 (entitlements는 바이너리 안이라 유지됨)
+          codesign --force --sign - "$APP"
+          # 업로드가 심볼릭 링크·실행 권한을 잃지 않게 묶음
+          tar -czf app.tgz -C e2e-build app.app
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+          retention-days: 1
+
+  # 플로우를 runner 여러 대에 나눠 동시에 실행 (공개 레포라 기본 macOS runner 무료)
+  e2e:
+    needs: build
+    runs-on: macos-latest
+    timeout-minutes: 60
+    strategy:
+      # 한 묶음이 실패해도 나머지 결과를 봄
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    env:
+      CI: 1
+      # 기본 15초(ms 단위)면 첫 플로우에서 iOS 드라이버가 늦게 떠 실패함 (2026-11-21 실행)
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: 180000
+    steps:
+      - uses: actions/checkout@v4
+      # 목서버(msw)를 돌리려고 설치
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
 
       # Maestro CLI는 Java 17 필요
       - uses: actions/setup-java@v4
@@ -85,31 +141,13 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           echo "UDID=$UDID" >> "$GITHUB_ENV"
 
-      # 네이티브가 바뀌었을 때만 빌드. JS 번들은 아래 단계에서 넣어서 여기선 건너뜀 (SKIP_BUNDLING)
-      # 팀 없이 로컬 서명(-): Apple 로그인·푸시 entitlement가 있으면 expo run:ios가 인증서를 요구해 실패함 (2026-11-22 실행)
-      # 서명을 아예 끄면(CODE_SIGNING_ALLOWED=NO) 시뮬레이터 entitlements가 빠져 키체인(SecureStore)이 -34018로 실패함
-      # 프로젝트 이름 app: prebuild가 한글 앱 이름 대신 쓰는 이름
-      - name: Build app
-        if: steps.app-cache.outputs.cache-hit != 'true'
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+      - name: Install app
         run: |
-          npx expo prebuild -p ios --clean
-          SKIP_BUNDLING=1 xcodebuild -workspace ios/app.xcworkspace -scheme app -configuration Release \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath e2e-build/dd \
-            ARCHS=arm64 CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= -quiet
-          mv e2e-build/dd/Build/Products/Release-iphonesimulator/app.app e2e-build/app.app
-
-      # 이번 커밋의 JS 번들·이미지와 expo-updates 매니페스트를 .app에 넣고 설치 (Xcode 빌드 단계가 하는 일과 같음)
-      - name: Bundle JS and install
-        run: |
-          APP=e2e-build/app.app
-          npx expo export:embed --platform ios --dev false --bytecode \
-            --entry-file "$(node -p "require.resolve('expo-router/entry')")" \
-            --bundle-output "$APP/main.jsbundle" --assets-dest "$APP"
-          UPDATES=$(dirname "$(node -p "require.resolve('expo-updates/package.json')")")
-          node "$UPDATES/utils/build/createUpdatesResources.js" ios "$PWD" "$APP/EXUpdates.bundle" all "" production
-          # 번들을 바꿨으니 다시 서명 (entitlements는 바이너리 안이라 유지됨)
-          codesign --force --sign - "$APP"
-          xcrun simctl install "$UDID" "$APP"
+          tar -xzf app.tgz
+          xcrun simctl install "$UDID" app.app
 
       - name: Start mock server
         run: |
@@ -117,19 +155,21 @@ jobs:
           for i in $(seq 60); do curl -sf -o /dev/null http://localhost:9090/api/v1/services && exit 0; sleep 1; done
           echo "목서버가 뜨지 않음"; cat mock.log; exit 1
 
+      # 루트 플로우를 이름순으로 세워 3개씩 건너 고름. 새 플로우도 자동으로 어느 한 묶음에 들어감
       - name: Run E2E
-        id: e2e
         shell: bash # -eo pipefail: tee 앞 e2e.sh가 실패하면 단계도 실패
-        run: sh scripts/e2e.sh 2>&1 | tee e2e.log
+        run: |
+          FLOWS=$(ls .maestro/*.yml | awk -v n=3 -v i=${{ matrix.shard }} 'NR % n == i')
+          echo "이 묶음: $FLOWS"
+          sh scripts/e2e.sh $FLOWS 2>&1 | tee e2e.log
 
       - name: Upload Maestro artifacts
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: maestro
+          name: maestro-${{ matrix.shard }}
           path: |
             ~/.maestro/tests
             e2e.log
             mock.log
           retention-days: 7
-
