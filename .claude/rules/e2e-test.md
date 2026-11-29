@@ -26,7 +26,7 @@ E2E는 적게, 제품 핵심 가치를 지나는 **사용자 여정** 단위로 
 
 - 화면 하나 안의 상태·문구·분기, 화면 전환 하나(`renderRouter`)
 
-**지금 있는 여정** (`.maestro/`, 8개. 실행 시간은 CI에서 잰 뒤 적음. 실행 시간·깨지는 빈도를 보고 더 늘릴지 정함)
+**지금 있는 여정** (`.maestro/`, 8개. 실행 시간은 아래 "실행". 실행 시간·깨지는 빈도를 보고 더 늘릴지 정함)
 
 1. `auth-login-to-home`: 로그인 → 온보딩 → 알림 권한 → 홈
 2. `register-manual-shows-on-home`: 직접 등록 → 홈 구독 수·구독 관리에 보임
@@ -125,8 +125,9 @@ appId: com.subscribers.gudogging
 - 실행: `E2E=1 pnpm mock`을 띄워 두고 `sh scripts/e2e.sh` (`maestro test`를 한 번만 띄워 이어서 돌림. 목서버 초기화는 플로우마다 `onFlowStart`의 `subflows/reset-mock.js`라 새 플로우에도 넣음. 실패해도 끝까지 돌고 마지막에 결과를 모아 보여 줌. 하나만 돌릴 땐 `sh scripts/e2e.sh .maestro/{도메인}-{여정}.yml`)
   - 켜진 시뮬레이터가 하나여야 함 (여러 대면 Maestro가 아무거나 고름). E2E 도중엔 같은 시뮬레이터에서 Expo Go·개발 서버를 쓰지 않음
   - `package.json` `scripts`에 넣지 않음: 네이티브 지문(`packageJson:scripts`)이 바뀌어 dev 머지 때 EAS 빌드가 돎
-- `auth-login-to-home` 기준 약 70초 (로컬 iPhone 시뮬레이터)
-- CI(`.github/workflows/e2e.yml`): PR에서는 돌리지 않음 (첫 빌드 30분 넘게 걸림). dev 머지 중 앱·목서버·플로우가 바뀐 것(`paths`)과 Actions 탭 수동 실행만, 전체. dev 머지 때 E2E가 실패해도 배포(`deploy.yml`)는 막지 않음
+- 로컬 iPhone 시뮬레이터에서 8개 전체 약 6~7분 (플로우당 30초~1분)
+- CI(`.github/workflows/e2e.yml`): PR에서는 돌리지 않음 (네이티브 빌드가 20분 넘게 걸림). dev 머지 중 앱·목서버·플로우가 바뀐 것(`paths`)과 Actions 탭 수동 실행만, 전체. dev 머지 때 E2E가 실패해도 배포(`deploy.yml`)는 막지 않음
+  - CI 실측 (2026-11-29, 8개): 네이티브가 그대로면(캐시) 전체 약 20~24분, 바뀌면 약 37분. 바꾸기 전엔 50~75분
   - `build` job이 `.app`을 만들고 `e2e` job 3개가 플로우를 나눠 동시에 실행 (루트 플로우를 이름순으로 3개씩 건너 고름. 새 플로우는 자동 배정). 고른 플로우는 `--config`의 `flows`로 넘기고 폴더째 실행: 플로우 파일을 여러 개 나열하면 maestro가 `assets/` 이미지를 못 찾음
   - 빌드한 `.app`을 네이티브 지문 키로 캐시하고, 지문이 같으면 빌드 없이 JS 번들만 새로 넣음. PR에서 만든 캐시는 그 PR만 써서 dev 첫 실행은 다시 전체 빌드
   - 실패한 플로우는 최대 2번 더 실행 (드라이버가 못 떠 결과가 없으면 시뮬레이터를 재부팅하고 그 묶음 전체). 세 번 다 실패해야 실패. runner가 느려 드라이버 시작·대기 시간 초과가 가끔 나서. 다시 실행한 플로우는 Actions 경고에 남으니 같은 플로우가 자주 보이면 원인을 고침
