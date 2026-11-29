@@ -51,6 +51,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
+      # Firebase 설정 파일은 커밋하지 않음 → prebuild가 복사하고 지문도 내용을 해시하므로 지문 계산 전에 복원 (deploy.yml과 같음)
+      - name: Restore GoogleService-Info.plist
+        env:
+          GOOGLE_SERVICES_PLIST: ${{ secrets.GOOGLE_SERVICES_PLIST }}
+        run: echo "$GOOGLE_SERVICES_PLIST" | base64 -d > GoogleService-Info.plist
+
       # 네이티브 지문(deploy.yml과 같은 기준)이 같으면 빌드한 .app을 그대로 쓰고 JS 번들만 새로 넣음
       # ios/·DerivedData 캐시는 맞아도 빌드가 22~30분 걸려 .app을 캐시 (2026-11 실행 기록)
       - name: Native fingerprint
