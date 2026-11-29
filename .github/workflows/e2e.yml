@@ -164,10 +164,12 @@ jobs:
       # 루트 플로우를 이름순으로 세워 3개씩 건너 고름. 새 플로우도 자동으로 어느 한 묶음에 들어감
       - name: Run E2E
         shell: bash # -eo pipefail: tee 앞 e2e.sh가 실패하면 단계도 실패
+        # 플로우 파일을 여러 개 넘기면 maestro가 그 파일만 따로 묶어 assets/ 이미지를 못 찾음 → 폴더째 넘기고 config의 flows로 고름
         run: |
-          FLOWS=$(ls .maestro/*.yml | awk -v n=3 -v i=${{ matrix.shard }} 'NR % n == i')
-          echo "이 묶음: $FLOWS"
-          sh scripts/e2e.sh $FLOWS 2>&1 | tee e2e.log
+          CONFIG="$RUNNER_TEMP/shard.yaml"
+          { echo "flows:"; (cd .maestro && ls *.yml) | awk -v n=3 -v i=${{ matrix.shard }} 'NR % n == i { print "  - " $0 }'; } > "$CONFIG"
+          cat "$CONFIG"
+          sh scripts/e2e.sh --config "$CONFIG" .maestro 2>&1 | tee e2e.log
 
       - name: Upload Maestro artifacts
         if: failure()

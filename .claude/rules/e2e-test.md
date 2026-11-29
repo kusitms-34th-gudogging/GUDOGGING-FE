@@ -126,7 +126,7 @@ appId: com.subscribers.gudogging
   - `package.json` `scripts`에 넣지 않음: 네이티브 지문(`packageJson:scripts`)이 바뀌어 dev 머지 때 EAS 빌드가 돎
 - `auth-login-to-home` 기준 약 70초 (로컬 iPhone 시뮬레이터)
 - CI(`.github/workflows/e2e.yml`): PR에서는 돌리지 않음 (첫 빌드 30분 넘게 걸림). dev 머지 중 앱·목서버·플로우가 바뀐 것(`paths`)과 Actions 탭 수동 실행만, 전체. dev 머지 때 E2E가 실패해도 배포(`deploy.yml`)는 막지 않음
-  - `build` job이 `.app`을 만들고 `e2e` job 3개가 플로우를 나눠 동시에 실행 (루트 플로우를 이름순으로 3개씩 건너 고름. 새 플로우는 자동 배정)
+  - `build` job이 `.app`을 만들고 `e2e` job 3개가 플로우를 나눠 동시에 실행 (루트 플로우를 이름순으로 3개씩 건너 고름. 새 플로우는 자동 배정). 고른 플로우는 `--config`의 `flows`로 넘기고 폴더째 실행: 플로우 파일을 여러 개 나열하면 maestro가 `assets/` 이미지를 못 찾음
   - 빌드한 `.app`을 네이티브 지문 키로 캐시하고, 지문이 같으면 빌드 없이 JS 번들만 새로 넣음. PR에서 만든 캐시는 그 PR만 써서 dev 첫 실행은 다시 전체 빌드
   - CI 빌드는 팀 없이 로컬 서명(`CODE_SIGN_IDENTITY=-`). Apple 로그인·푸시 entitlement가 있으면 `expo run:ios`가 시뮬레이터 빌드에도 인증서를 요구하는데 runner엔 없음. 서명을 아예 끄면(`CODE_SIGNING_ALLOWED=NO`) 키체인이 `-34018`로 실패해 로그인이 안 됨
 - 로컬 실행은 플로우가 지나가는 화면·`testID`·목서버 핸들러를 바꿨을 때 관련 플로우만. 문서·스타일만 바꾼 PR은 생략. PR에서 전체를 보려면 Actions 탭 수동 실행
