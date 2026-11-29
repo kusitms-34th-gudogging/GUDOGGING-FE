@@ -9,6 +9,11 @@ onFlowStart:
     clearKeychain: true # 토큰이 iOS 키체인(SecureStore)에 남음
 - tapOn:
     id: 'login-apple'
+# 로그인 → 온보딩 전환이 CI runner에선 tapOn 기본 대기(약 17초)를 넘길 때가 있음 (2026-11-29 실행)
+- extendedWaitUntil:
+    visible:
+      id: 'onboarding-next'
+    timeout: 60000
 - tapOn:
     id: 'onboarding-next' # 다음
 - waitForAnimationToEnd

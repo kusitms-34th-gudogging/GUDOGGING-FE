@@ -11,8 +11,18 @@ onFlowStart:
 - tapOn:
     id: 'register-search'
 - inputText: 'Melon' # 사전 등록 목록에 없는 이름이어야 '직접 입력하기'가 의미 있음
-- tapOn:
-    id: 'register-custom'
+# 검색어를 한 글자씩 칠 때마다 결과가 다시 그려져, 누르는 순간 줄이 움직이면 탭이 빗나감 (2026-11-29 CI)
+# → 입력 화면이 뜰 때까지 다시 누름. 이미 넘어갔으면 tapOn은 건너뜀(optional)
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn:
+          id: 'register-custom'
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: 'register-input-name'
+          timeout: 15000
 - tapOn:
     id: 'register-input-name'
 - inputText: 'Melon'

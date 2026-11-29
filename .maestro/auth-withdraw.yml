@@ -17,5 +17,8 @@ onFlowStart:
 - tapOn:
     id: 'login-apple'
 # 계정이 지워졌으면 다시 로그인할 때 신규 가입으로 온보딩부터
-- assertVisible:
-    id: 'onboarding-next'
+# CI runner에선 로그인 → 온보딩 전환이 기본 대기를 넘길 때가 있음
+- extendedWaitUntil:
+    visible:
+      id: 'onboarding-next'
+    timeout: 60000

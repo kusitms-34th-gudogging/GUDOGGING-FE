@@ -113,8 +113,8 @@ jobs:
         shard: [0, 1, 2]
     env:
       CI: 1
-      # 기본 15초(ms 단위)면 첫 플로우에서 iOS 드라이버가 늦게 떠 실패함 (2026-11-21 실행)
-      MAESTRO_DRIVER_STARTUP_TIMEOUT: 180000
+      # 기본 15초(ms 단위)면 첫 플로우에서 iOS 드라이버가 늦게 떠 실패함 (2026-11-21 실행). 180초로도 가끔 모자람 (2026-11-29)
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
     steps:
       - uses: actions/checkout@v4
       # 목서버(msw)를 돌리려고 설치
@@ -173,20 +173,32 @@ jobs:
 
       # 루트 플로우를 이름순으로 세워 3개씩 건너 고름. 새 플로우도 자동으로 어느 한 묶음에 들어감
       - name: Run E2E
-        shell: bash # -eo pipefail: tee 앞 e2e.sh가 실패하면 단계도 실패
+        shell: bash
         # 플로우 파일을 여러 개 넘기면 maestro가 그 파일만 따로 묶어 assets/ 이미지를 못 찾음 → 폴더째 넘기고 config의 flows로 고름
         run: |
           CONFIG="$RUNNER_TEMP/shard.yaml"
           { echo "flows:"; (cd .maestro && ls *.yml) | awk -v n=3 -v i=${{ matrix.shard }} 'NR % n == i { print "  - " $0 }'; } > "$CONFIG"
           cat "$CONFIG"
-          sh scripts/e2e.sh --config "$CONFIG" .maestro 2>&1 | tee e2e.log && exit 0
-          # 실패한 플로우만 한 번 더. runner가 느려 드라이버 시작·대기 시간 초과·addmedia 멈춤이 가끔 남 (2026-11-29 실행)
-          # 결과 줄이 없으면(드라이버가 못 뜸) 이 묶음 전체. 두 번째도 실패하면 진짜 실패로 봄
-          FAILED=$(grep -oE '\[Failed\] [a-z0-9-]+' e2e.log | awk '{ print $2 ".yml" }' || true)
-          [ -n "$FAILED" ] || FAILED=$(sed -n 's/^  - //p' "$CONFIG")
-          { echo "flows:"; for F in $FAILED; do echo "  - $F"; done; } > "$RUNNER_TEMP/retry.yaml"
-          echo "::warning::다시 실행: $(echo $FAILED)"
-          sh scripts/e2e.sh --config "$RUNNER_TEMP/retry.yaml" .maestro 2>&1 | tee -a e2e.log
+          # 실패한 플로우만 최대 2번 더 (모두 3번). runner가 느려 드라이버 시작·대기 시간 초과·addmedia 멈춤이 가끔 남 (2026-11-29 실행)
+          # 결과 줄이 없으면 드라이버가 못 뜬 것 → 시뮬레이터를 재부팅하고 이 묶음 전체. 세 번 다 실패해야 진짜 실패로 봄
+          : > e2e.log
+          RUN="$CONFIG"
+          for TRY in 1 2 3; do
+            # shell: bash는 -eo pipefail → tee 앞 maestro가 실패하면 if가 거짓
+            if sh scripts/e2e.sh --config "$RUN" .maestro 2>&1 | tee attempt.log; then cat attempt.log >> e2e.log; exit 0; fi
+            cat attempt.log >> e2e.log
+            [ "$TRY" = 3 ] && exit 1
+            FAILED=$(grep -oE '\[Failed\] [a-z0-9-]+' attempt.log | awk '{ print $2 ".yml" }' || true)
+            if [ -z "$FAILED" ]; then
+              FAILED=$(sed -n 's/^  - //p' "$RUN")
+              xcrun simctl shutdown "$UDID"
+              xcrun simctl boot "$UDID"
+              xcrun simctl bootstatus "$UDID" -b
+            fi
+            RUN="$RUNNER_TEMP/retry-$TRY.yaml"
+            { echo "flows:"; for F in $FAILED; do echo "  - $F"; done; } > "$RUN"
+            echo "::warning::다시 실행 ($TRY): $(echo $FAILED)"
+          done
 
       - name: Upload Maestro artifacts
         if: failure()
