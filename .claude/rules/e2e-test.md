@@ -26,15 +26,16 @@ E2E는 적게, 제품 핵심 가치를 지나는 **사용자 여정** 단위로 
 
 - 화면 하나 안의 상태·문구·분기, 화면 전환 하나(`renderRouter`)
 
-**지금 있는 여정** (`.maestro/`, 7개. 실행 시간은 CI에서 잰 뒤 적음. 실행 시간·깨지는 빈도를 보고 더 늘릴지 정함)
+**지금 있는 여정** (`.maestro/`, 8개. 실행 시간은 CI에서 잰 뒤 적음. 실행 시간·깨지는 빈도를 보고 더 늘릴지 정함)
 
-1. `auth-login-to-home`: 로그인 → 온보딩 → 알림 권한 → 홈. 재실행 후 로그인 유지는 세션 확인(S-01) 구현 후 추가
+1. `auth-login-to-home`: 로그인 → 온보딩 → 알림 권한 → 홈
 2. `register-manual-shows-on-home`: 직접 등록 → 홈 구독 수·구독 관리에 보임
 3. `checkup-to-cancel`: 점검 → 해지 이유 → 해지 안내(외부 링크 갔다 옴) → 구독 종료 → 재등록(다음 결제일 다이얼) → 구독 중
 4. `auth-logout`: 마이페이지 → 로그아웃 → 로그인 화면
 5. `register-custom-input`: 목록에 없는 서비스를 키보드로 입력해 등록 → 구독 관리에 보임
 6. `register-screenshot`: 사진 보관함에서 고르기 → 분석 → 불러온 구독 등록 → 구독 관리에 보임
 7. `auth-withdraw`: 마이페이지 → 회원 탈퇴 → 로그인 화면 → 다시 로그인하면 신규 가입(온보딩)
+8. `auth-session-persist`: 로그인 → 앱 종료 → 다시 실행하면 로그인 없이 홈 (키체인 토큰으로 세션 확인 S-01)
 
 **지금 제외**: Google 인증 창(Gmail)은 앱 밖 화면이라 조작 여부 미확인. 캘린더는 Jest로
 
@@ -124,7 +125,7 @@ appId: com.subscribers.gudogging
   - 켜진 시뮬레이터가 하나여야 함 (여러 대면 Maestro가 아무거나 고름). E2E 도중엔 같은 시뮬레이터에서 Expo Go·개발 서버를 쓰지 않음
   - `package.json` `scripts`에 넣지 않음: 네이티브 지문(`packageJson:scripts`)이 바뀌어 dev 머지 때 EAS 빌드가 돎
 - `auth-login-to-home` 기준 약 70초 (로컬 iPhone 시뮬레이터)
-- CI(`.github/workflows/e2e.yml`): PR에서는 돌리지 않음 (첫 빌드 30분 넘게 걸림). dev 머지 중 앱·목서버·플로우가 바뀐 것(`paths`)과 Actions 탭 수동 실행만, 7개 전체. dev 머지 때 E2E가 실패해도 배포(`deploy.yml`)는 막지 않음
+- CI(`.github/workflows/e2e.yml`): PR에서는 돌리지 않음 (첫 빌드 30분 넘게 걸림). dev 머지 중 앱·목서버·플로우가 바뀐 것(`paths`)과 Actions 탭 수동 실행만, 전체. dev 머지 때 E2E가 실패해도 배포(`deploy.yml`)는 막지 않음
   - `build` job이 `.app`을 만들고 `e2e` job 3개가 플로우를 나눠 동시에 실행 (루트 플로우를 이름순으로 3개씩 건너 고름. 새 플로우는 자동 배정)
   - 빌드한 `.app`을 네이티브 지문 키로 캐시하고, 지문이 같으면 빌드 없이 JS 번들만 새로 넣음. PR에서 만든 캐시는 그 PR만 써서 dev 첫 실행은 다시 전체 빌드
   - CI 빌드는 팀 없이 로컬 서명(`CODE_SIGN_IDENTITY=-`). Apple 로그인·푸시 entitlement가 있으면 `expo run:ios`가 시뮬레이터 빌드에도 인증서를 요구하는데 runner엔 없음. 서명을 아예 끄면(`CODE_SIGNING_ALLOWED=NO`) 키체인이 `-34018`로 실패해 로그인이 안 됨

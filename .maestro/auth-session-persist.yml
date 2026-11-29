@@ -1,0 +1,11 @@
+# 로그인 유지: 로그인 → 앱 종료 → 다시 실행하면 로그인 화면 없이 홈 (S-01)
+# 키체인(SecureStore)에 남은 리프레시 토큰으로 재발급하는지. Jest로는 실제 키체인을 확인 못 함
+appId: com.subscribers.gudogging
+onFlowStart:
+  - runScript: subflows/reset-mock.js
+---
+- runFlow: subflows/login.yml
+- stopApp
+- launchApp # clearState·clearKeychain 없이: 토큰을 남긴 채 다시 실행
+- assertVisible:
+    id: 'home-screen'
