@@ -51,7 +51,7 @@ E2E는 적게, 제품 핵심 가치를 지나는 **사용자 여정** 단위로 
 - 목서버는 저장한 다음 결제일 대신 '오늘 이후 첫 결제일'을 계산해 돌려줌 (`mocks/db.ts` `nextBilling`) → 날짜를 바꾼 결과는 응답 날짜로 확인하지 않음
 - 새 시뮬레이터(CI 포함)는 소프트웨어 키보드가 뜸. 키보드가 가린 자리를 탭하면 키가 눌림 → 입력 뒤엔 사용자처럼 입력칸 밖 빈 곳을 탭해 키보드를 내림. `hideKeyboard`는 숫자 키패드에서 실패
   - 하드웨어 키보드가 연결된 로컬 시뮬레이터는 키보드가 안 떠서 이런 문제가 숨음 → 플로우를 새로 짜면 새 시뮬레이터에서도 한 번 돌려 봄
-- iOS 사진 보관함은 시스템 화면이라 `testID`가 없음 → 사진은 `addMedia`로 넣고(맨 앞에 들어감) 칸은 `id: 'PXGGridLayout-Info'` + `index: 0`, 완료는 `'완료|Done'`. 테스트 이미지는 `.maestro/assets/`
+- iOS 사진 보관함은 시스템 화면이라 `testID`가 없음 → 사진은 `scripts/e2e.sh`가 실행 전에 `xcrun simctl addmedia`로 넣음(맨 앞에 들어감. 플로우의 `addMedia`는 CI에서 가끔 5분 멈춰 쓰지 않음) 칸은 `id: 'PXGGridLayout-Info'` + `index: 0`, 완료는 `'완료|Done'`. 테스트 이미지는 `.maestro/assets/`
 
 ## 목서버
 

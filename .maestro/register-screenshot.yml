@@ -1,11 +1,10 @@
 # 스크린샷 등록: App Store 구독 목록 다녀오기 → 사진 보관함에서 고르기 → 분석 → 불러온 구독 등록 → 구독 관리에 보임
 # 분석 결과는 목서버 고정값 (mocks/handlers/subscription.ts screenshots/analyses: 등록 가능 YouTube Premium)
+# 사진(assets/subscription-list.png)은 scripts/e2e.sh가 실행 전에 사진 보관함 맨 앞에 넣음 (maestro addMedia는 CI에서 가끔 멈춤)
 appId: com.subscribers.gudogging
 onFlowStart:
   - runScript: subflows/reset-mock.js
 ---
-- addMedia:
-    - 'assets/subscription-list.png' # 사진 보관함 맨 앞(가장 최근)에 들어감
 - runFlow: subflows/login.yml
 - tapOn:
     id: 'home-add'
