@@ -75,8 +75,8 @@ E2E는 적게, 제품 핵심 가치를 지나는 **사용자 여정** 단위로 
 ## 기다리기 ([Wait commands](https://docs.maestro.dev/maestro-flows/flow-control-and-logic/wait-commands))
 
 - 나타나는 요소는 `assertVisible`, 사라지는 요소는 `assertNotVisible` (둘 다 그 상태가 될 때까지 계속 확인)
-- 서버 응답·앱 재실행·외부 앱(Safari)에서 돌아온 뒤 처음 나오는 요소는 `extendedWaitUntil` + `timeout: 60000` (확인할 땐 `assertVisible` 대신, 누를 땐 `tapOn` 앞에). CI runner는 로컬보다 4~5배 느려 기본 대기를 넘김 (2026-11-29 실행). 뜨는 즉시 넘어가서 빠른 환경에선 느려지지 않음
-- 같은 화면 안에서 바로 바뀌는 요소(시트·모달 열기 등)는 기본 대기로 충분
+- **누르기·확인 전엔 항상 `extendedWaitUntil` + `timeout: 60000`**: `tapOn`(id·text) 앞에 같은 대상을 기다리고, 확인은 `assertVisible` 대신 이걸로. CI runner는 로컬보다 4~5배 느려 기본 대기(약 17초)를 자주 넘김 (2026-11-29 실행). 뜨는 즉시 넘어가서 빠른 환경에선 느려지지 않음
+- 좌표 탭(`point`)은 그 화면의 다른 요소를 먼저 기다림. OS 팝업처럼 늦게 뜰 수 있는 `optional` 탭은 `retry` 안에서 다음 화면 대기와 묶음 (`auth-login-to-home`)
 - 움직이는 요소는 `waitForAnimationToEnd`, 탭이 안 먹히면 `tapOn`에 `retryTapIfNoChange: true`
 
 ## 파일 위치

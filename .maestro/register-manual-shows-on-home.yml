@@ -4,8 +4,16 @@ onFlowStart:
   - runScript: subflows/reset-mock.js
 ---
 - runFlow: subflows/login.yml
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 60000
 - tapOn:
     id: 'home-add'
+- extendedWaitUntil:
+    visible:
+      id: 'register-method-manual'
+    timeout: 60000
 - tapOn:
     id: 'register-method-manual'
 - extendedWaitUntil:
@@ -14,12 +22,28 @@ onFlowStart:
     timeout: 60000
 - tapOn:
     id: 'register-service-5e1c9a07-5a4d-4e7b-9c21-000000000004' # Spotify (mocks/handlers/service.ts)
+- extendedWaitUntil:
+    visible:
+      id: 'register-select-done'
+    timeout: 60000
 - tapOn:
     id: 'register-select-done'
+- extendedWaitUntil:
+    visible:
+      id: 'register-payment-5e1c9a07-5a4d-4e7b-9c21-000000000004'
+    timeout: 60000
 - tapOn:
     id: 'register-payment-5e1c9a07-5a4d-4e7b-9c21-000000000004'
+- extendedWaitUntil:
+    visible:
+      id: 'register-input-save'
+    timeout: 60000
 - tapOn:
     id: 'register-input-save' # 사전 등록 서비스라 기본값으로 저장 가능
+- extendedWaitUntil:
+    visible:
+      id: 'register-submit'
+    timeout: 60000
 - tapOn:
     id: 'register-submit'
 - extendedWaitUntil:
@@ -36,6 +60,10 @@ onFlowStart:
 - extendedWaitUntil:
     visible:
       text: '2개 구독 중이에요'
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: 'tab-manage'
     timeout: 60000
 - tapOn:
     id: 'tab-manage'

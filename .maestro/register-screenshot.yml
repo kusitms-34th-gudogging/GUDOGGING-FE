@@ -6,10 +6,22 @@ onFlowStart:
   - runScript: subflows/reset-mock.js
 ---
 - runFlow: subflows/login.yml
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 60000
 - tapOn:
     id: 'home-add'
+- extendedWaitUntil:
+    visible:
+      id: 'register-method-screenshot'
+    timeout: 60000
 - tapOn:
     id: 'register-method-screenshot'
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-guide-open'
+    timeout: 60000
 - tapOn:
     id: 'screenshot-guide-open' # App Store 구독 목록을 Safari로 열고 앱을 떠남
 - launchApp:
@@ -20,13 +32,26 @@ onFlowStart:
     timeout: 60000
 - tapOn:
     id: 'screenshot-guide-add'
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-images-add'
+    timeout: 60000
 - tapOn:
     id: 'screenshot-images-add'
 # iOS 사진 보관함(시스템 화면)이라 testID가 없음 → 언어와 무관한 셀 id의 첫 칸, 버튼은 문구로
+# 사진 보관함(시스템 화면)이 늦게 열릴 때 대비
+- extendedWaitUntil:
+    visible:
+      id: 'PXGGridLayout-Info'
+    timeout: 60000
 - tapOn:
     id: 'PXGGridLayout-Info'
     index: 0
 - tapOn: '완료|Done'
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-images-analyze'
+    timeout: 60000
 - tapOn:
     id: 'screenshot-images-analyze'
 - extendedWaitUntil:
@@ -45,6 +70,10 @@ onFlowStart:
     visible:
       text: '2개 구독 중이에요'
     timeout: 60000 # 시드 Netflix + YouTube Premium
+- extendedWaitUntil:
+    visible:
+      id: 'tab-manage'
+    timeout: 60000
 - tapOn:
     id: 'tab-manage'
 - extendedWaitUntil:

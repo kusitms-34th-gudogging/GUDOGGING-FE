@@ -4,10 +4,22 @@ onFlowStart:
   - runScript: subflows/reset-mock.js
 ---
 - runFlow: subflows/login.yml
+- extendedWaitUntil:
+    visible:
+      id: 'tab-mypage'
+    timeout: 60000
 - tapOn:
     id: 'tab-mypage'
+- extendedWaitUntil:
+    visible:
+      id: 'mypage-logout'
+    timeout: 60000
 - tapOn:
     id: 'mypage-logout'
+- extendedWaitUntil:
+    visible:
+      id: 'mypage-logout-confirm'
+    timeout: 60000
 - tapOn:
     id: 'mypage-logout-confirm'
 - extendedWaitUntil:

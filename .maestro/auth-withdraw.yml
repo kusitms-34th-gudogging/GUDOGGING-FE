@@ -4,12 +4,28 @@ onFlowStart:
   - runScript: subflows/reset-mock.js
 ---
 - runFlow: subflows/login.yml
+- extendedWaitUntil:
+    visible:
+      id: 'tab-mypage'
+    timeout: 60000
 - tapOn:
     id: 'tab-mypage'
+- extendedWaitUntil:
+    visible:
+      id: 'mypage-withdraw'
+    timeout: 60000
 - tapOn:
     id: 'mypage-withdraw'
+- extendedWaitUntil:
+    visible:
+      id: 'withdraw-submit'
+    timeout: 60000
 - tapOn:
     id: 'withdraw-submit'
+- extendedWaitUntil:
+    visible:
+      id: 'withdraw-confirm'
+    timeout: 60000
 - tapOn:
     id: 'withdraw-confirm' # 모달 왼쪽(회색) 버튼이 탈퇴
 - extendedWaitUntil:
@@ -18,6 +34,10 @@ onFlowStart:
     timeout: 60000
 - tapOn:
     id: 'withdraw-done'
+- extendedWaitUntil:
+    visible:
+      id: 'login-apple'
+    timeout: 60000
 - tapOn:
     id: 'login-apple'
 # 계정이 지워졌으면 다시 로그인할 때 신규 가입으로 온보딩부터

@@ -7,6 +7,10 @@ onFlowStart:
 - launchApp:
     clearState: true
     clearKeychain: true # 토큰이 iOS 키체인(SecureStore)에 남음
+- extendedWaitUntil:
+    visible:
+      id: 'login-apple'
+    timeout: 60000
 - tapOn:
     id: 'login-apple'
 # 로그인 → 온보딩 전환이 CI runner에선 tapOn 기본 대기(약 17초)를 넘길 때가 있음 (2026-11-29 실행)
@@ -17,14 +21,31 @@ onFlowStart:
 - tapOn:
     id: 'onboarding-next' # 다음
 - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      id: 'onboarding-next'
+    timeout: 60000
 - tapOn:
     id: 'onboarding-next' # 시작하기 → 알림 시트
+- extendedWaitUntil:
+    visible:
+      id: 'notification-allow'
+    timeout: 60000
 - tapOn:
     id: 'notification-allow'
 # iOS 알림 권한 팝업. 영어 시뮬레이터는 Maestro가 Allow를 자동으로 눌러 팝업이 없음 → optional
-- tapOn:
-    text: '허용|Allow'
-    optional: true
+# CI에선 팝업이 늦게 떠서 optional 확인을 지나친 뒤 화면을 가릴 때가 있음 (2026-11-29 실행)
+# → 다음 화면이 보일 때까지 팝업이 있으면 누르고 다시 기다림
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          text: '허용|Allow'
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: 'add-subscription-skip'
+          timeout: 20000
 - tapOn:
     id: 'add-subscription-skip'
 - extendedWaitUntil:
