@@ -154,6 +154,16 @@ jobs:
         run: |
           tar -xzf app.tgz
           xcrun simctl install "$UDID" app.app
+          # 사진 보관함 미리 준비: runner에서 처음 addmedia가 가끔 응답 없이 멈춰 register-screenshot의 addMedia가 5분 뒤 실패함
+          # (2026-11 CI 7번 중 2번). 60초 넘으면 끊고 다시 시도. 같은 이미지가 하나 더 들어가도 플로우는 맨 앞 사진을 고름
+          OK=
+          for TRY in 1 2 3; do
+            xcrun simctl addmedia "$UDID" .maestro/assets/subscription-list.png & PID=$!
+            for S in $(seq 60); do kill -0 "$PID" 2>/dev/null || break; sleep 1; done
+            if kill -0 "$PID" 2>/dev/null; then kill "$PID"; echo "addmedia 멈춤, 다시 시도 ($TRY)"; continue; fi
+            if wait "$PID"; then OK=1; break; fi
+          done
+          [ -n "$OK" ] || echo "::warning::사진 보관함 준비 실패 (register-screenshot이 실패할 수 있음)"
 
       - name: Start mock server
         run: |
