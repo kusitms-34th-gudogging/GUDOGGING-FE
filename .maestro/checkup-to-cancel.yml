@@ -29,8 +29,11 @@ onFlowStart:
     stopApp: false
 - tapOn:
     id: 'cancel-guide-complete'
-- assertVisible:
-    id: 'manage-detail-ended'
+# 해지 저장 → 구독·홈·캘린더 다시 받기가 끝나야 구독 종료 상세로 바뀜. CI runner에선 assertVisible 대기(약 20초)를 넘길 때가 있음
+- extendedWaitUntil:
+    visible:
+      id: 'manage-detail-ended'
+    timeout: 60000
 # 재등록: 다음 결제일만 바꿔 같은 구독을 구독 중으로
 - tapOn:
     id: 'manage-detail-reregister'
