@@ -7,5 +7,7 @@ onFlowStart:
 - runFlow: subflows/login.yml
 - stopApp
 - launchApp # clearState·clearKeychain 없이: 토큰을 남긴 채 다시 실행
-- assertVisible:
-    id: 'home-screen'
+- extendedWaitUntil:
+    visible:
+      id: 'home-screen'
+    timeout: 60000

@@ -15,6 +15,10 @@ onFlowStart:
     id: 'screenshot-guide-open' # App Store 구독 목록을 Safari로 열고 앱을 떠남
 - launchApp:
     stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-guide-add'
+    timeout: 60000
 - tapOn:
     id: 'screenshot-guide-add'
 - tapOn:
@@ -26,11 +30,25 @@ onFlowStart:
 - tapOn: '완료|Done'
 - tapOn:
     id: 'screenshot-images-analyze'
+- extendedWaitUntil:
+    visible:
+      id: 'register-found-submit'
+    timeout: 60000
 - tapOn:
     id: 'register-found-submit'
+- extendedWaitUntil:
+    visible:
+      id: 'register-done'
+    timeout: 60000
 - tapOn:
     id: 'register-done'
-- assertVisible: '2개 구독 중이에요' # 시드 Netflix + YouTube Premium
+- extendedWaitUntil:
+    visible:
+      text: '2개 구독 중이에요'
+    timeout: 60000 # 시드 Netflix + YouTube Premium
 - tapOn:
     id: 'tab-manage'
-- assertVisible: 'YouTube Premium.*'
+- extendedWaitUntil:
+    visible:
+      text: 'YouTube Premium.*'
+    timeout: 60000

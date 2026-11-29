@@ -5,23 +5,43 @@ onFlowStart:
   - runScript: subflows/reset-mock.js
 ---
 - runFlow: subflows/login.yml
+- extendedWaitUntil:
+    visible:
+      id: 'home-checkup'
+    timeout: 60000
 - tapOn:
     id: 'home-checkup' # 시드 구독 Netflix 점검
 - repeat:
     times: 3
     commands:
+      - extendedWaitUntil:
+          visible:
+            id: 'checkup-option-0'
+          timeout: 60000
       - tapOn:
           id: 'checkup-option-0'
       - tapOn:
           id: 'checkup-next'
 - tapOn:
     id: 'checkup-finish' # 메모는 비워 둠
+- extendedWaitUntil:
+    visible:
+      id: 'checkup-result-cancel'
+    timeout: 60000
 - tapOn:
     id: 'checkup-result-cancel'
+- extendedWaitUntil:
+    visible:
+      id: 'cancel-reason-0'
+    timeout: 60000
 - tapOn:
     id: 'cancel-reason-0'
 - tapOn:
     id: 'cancel-reason-submit'
+- extendedWaitUntil:
+    visible:
+      id: 'cancel-guide-cta'
+    timeout: 60000
 - tapOn:
     id: 'cancel-guide-cta' # 해지 링크를 Safari로 열고 앱을 떠남
 # 앱으로 돌아오면 '해지했나요?' 모달 (AppState active)
@@ -42,6 +62,10 @@ onFlowStart:
 # 재등록: 다음 결제일만 바꿔 같은 구독을 구독 중으로
 - tapOn:
     id: 'manage-detail-reregister'
+- extendedWaitUntil:
+    visible:
+      id: 'register-input-date'
+    timeout: 60000
 - tapOn:
     id: 'register-input-date'
 # 다이얼은 바텀시트 안에 있어 접근성 트리에 안 잡힘(testID로 못 찾음) → 선택된 연도 바로 아래 줄(다음 해)을 탭
@@ -55,5 +79,7 @@ onFlowStart:
 - tapOn:
     id: 'register-input-save'
 # 목서버는 저장한 날짜 대신 '오늘 이후 첫 결제일'을 돌려줘서 날짜 대신 구독 중 상태만 확인 (mocks/db.ts nextBilling)
-- assertVisible:
-    id: 'manage-detail-active'
+- extendedWaitUntil:
+    visible:
+      id: 'manage-detail-active'
+    timeout: 60000

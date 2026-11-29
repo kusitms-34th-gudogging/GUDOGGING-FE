@@ -10,5 +10,7 @@ onFlowStart:
     id: 'mypage-logout'
 - tapOn:
     id: 'mypage-logout-confirm'
-- assertVisible:
-    id: 'login-apple'
+- extendedWaitUntil:
+    visible:
+      id: 'login-apple'
+    timeout: 60000

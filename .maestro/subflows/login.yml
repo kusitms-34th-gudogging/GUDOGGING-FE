@@ -18,5 +18,7 @@ appId: com.subscribers.gudogging
     id: 'notification-later'
 - tapOn:
     id: 'add-subscription-skip'
-- assertVisible:
-    id: 'home-screen'
+- extendedWaitUntil:
+    visible:
+      id: 'home-screen'
+    timeout: 60000

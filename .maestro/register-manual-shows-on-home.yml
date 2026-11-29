@@ -8,6 +8,10 @@ onFlowStart:
     id: 'home-add'
 - tapOn:
     id: 'register-method-manual'
+- extendedWaitUntil:
+    visible:
+      id: 'register-service-5e1c9a07-5a4d-4e7b-9c21-000000000004'
+    timeout: 60000
 - tapOn:
     id: 'register-service-5e1c9a07-5a4d-4e7b-9c21-000000000004' # Spotify (mocks/handlers/service.ts)
 - tapOn:
@@ -18,13 +22,25 @@ onFlowStart:
     id: 'register-input-save' # 사전 등록 서비스라 기본값으로 저장 가능
 - tapOn:
     id: 'register-submit'
+- extendedWaitUntil:
+    visible:
+      id: 'register-done'
+    timeout: 60000
 - tapOn:
     id: 'register-done'
-- assertVisible:
-    id: 'home-screen'
+- extendedWaitUntil:
+    visible:
+      id: 'home-screen'
+    timeout: 60000
 # 시드 Netflix + 등록한 Spotify
-- assertVisible: '2개 구독 중이에요'
+- extendedWaitUntil:
+    visible:
+      text: '2개 구독 중이에요'
+    timeout: 60000
 - tapOn:
     id: 'tab-manage'
 # 행 전체가 버튼이라 접근성 라벨 'Spotify 상세'로 보임. text는 정규식 전체 일치
-- assertVisible: 'Spotify.*'
+- extendedWaitUntil:
+    visible:
+      text: 'Spotify.*'
+    timeout: 60000

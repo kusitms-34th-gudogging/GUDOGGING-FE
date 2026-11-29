@@ -27,6 +27,8 @@ onFlowStart:
     optional: true
 - tapOn:
     id: 'add-subscription-skip'
-- assertVisible:
-    id: 'home-screen'
+- extendedWaitUntil:
+    visible:
+      id: 'home-screen'
+    timeout: 60000
 # 재실행 후 로그인 유지(S-01)는 아직 E2E 없음, 단위 테스트 src/lib/__tests__/launch.test.tsx

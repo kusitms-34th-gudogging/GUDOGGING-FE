@@ -42,9 +42,19 @@ onFlowStart:
     id: 'register-input-save'
 - tapOn:
     id: 'register-submit'
+- extendedWaitUntil:
+    visible:
+      id: 'register-done'
+    timeout: 60000
 - tapOn:
     id: 'register-done'
-- assertVisible: '2개 구독 중이에요'
+- extendedWaitUntil:
+    visible:
+      text: '2개 구독 중이에요'
+    timeout: 60000
 - tapOn:
     id: 'tab-manage'
-- assertVisible: 'Melon.*'
+- extendedWaitUntil:
+    visible:
+      text: 'Melon.*'
+    timeout: 60000

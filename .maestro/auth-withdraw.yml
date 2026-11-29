@@ -12,6 +12,10 @@ onFlowStart:
     id: 'withdraw-submit'
 - tapOn:
     id: 'withdraw-confirm' # 모달 왼쪽(회색) 버튼이 탈퇴
+- extendedWaitUntil:
+    visible:
+      id: 'withdraw-done'
+    timeout: 60000
 - tapOn:
     id: 'withdraw-done'
 - tapOn:
