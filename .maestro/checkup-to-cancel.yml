@@ -27,6 +27,11 @@ onFlowStart:
 # 앱으로 돌아오면 '해지했나요?' 모달 (AppState active)
 - launchApp:
     stopApp: false
+# 돌아온 뒤 모달이 뜨기까지 CI runner에선 tapOn 기본 대기를 넘길 때가 있음 (2026-11-29 실행)
+- extendedWaitUntil:
+    visible:
+      id: 'cancel-guide-complete'
+    timeout: 60000
 - tapOn:
     id: 'cancel-guide-complete'
 # 해지 저장 → 구독·홈·캘린더 다시 받기가 끝나야 구독 종료 상세로 바뀜. CI runner에선 assertVisible 대기(약 20초)를 넘길 때가 있음
