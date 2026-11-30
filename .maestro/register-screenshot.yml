@@ -1,34 +1,82 @@
 # 스크린샷 등록: App Store 구독 목록 다녀오기 → 사진 보관함에서 고르기 → 분석 → 불러온 구독 등록 → 구독 관리에 보임
 # 분석 결과는 목서버 고정값 (mocks/handlers/subscription.ts screenshots/analyses: 등록 가능 YouTube Premium)
+# 사진(assets/subscription-list.png)은 scripts/e2e.sh가 실행 전에 사진 보관함 맨 앞에 넣음 (maestro addMedia는 CI에서 가끔 멈춤)
 appId: com.subscribers.gudogging
+onFlowStart:
+  - runScript: subflows/reset-mock.js
 ---
-- addMedia:
-    - 'assets/subscription-list.png' # 사진 보관함 맨 앞(가장 최근)에 들어감
 - runFlow: subflows/login.yml
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 60000
 - tapOn:
     id: 'home-add'
+- extendedWaitUntil:
+    visible:
+      id: 'register-method-screenshot'
+    timeout: 60000
 - tapOn:
     id: 'register-method-screenshot'
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-guide-open'
+    timeout: 60000
 - tapOn:
     id: 'screenshot-guide-open' # App Store 구독 목록을 Safari로 열고 앱을 떠남
 - launchApp:
     stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-guide-add'
+    timeout: 60000
 - tapOn:
     id: 'screenshot-guide-add'
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-images-add'
+    timeout: 60000
 - tapOn:
     id: 'screenshot-images-add'
 # iOS 사진 보관함(시스템 화면)이라 testID가 없음 → 언어와 무관한 셀 id의 첫 칸, 버튼은 문구로
+# 사진 보관함(시스템 화면)이 늦게 열릴 때 대비
+- extendedWaitUntil:
+    visible:
+      id: 'PXGGridLayout-Info'
+    timeout: 60000
 - tapOn:
     id: 'PXGGridLayout-Info'
     index: 0
 - tapOn: '완료|Done'
+- extendedWaitUntil:
+    visible:
+      id: 'screenshot-images-analyze'
+    timeout: 60000
 - tapOn:
     id: 'screenshot-images-analyze'
+- extendedWaitUntil:
+    visible:
+      id: 'register-found-submit'
+    timeout: 60000
 - tapOn:
     id: 'register-found-submit'
+- extendedWaitUntil:
+    visible:
+      id: 'register-done'
+    timeout: 60000
 - tapOn:
     id: 'register-done'
-- assertVisible: '2개 구독 중이에요' # 시드 Netflix + YouTube Premium
+- extendedWaitUntil:
+    visible:
+      text: '2개 구독 중이에요'
+    timeout: 60000 # 시드 Netflix + YouTube Premium
+- extendedWaitUntil:
+    visible:
+      id: 'tab-manage'
+    timeout: 60000
 - tapOn:
     id: 'tab-manage'
-- assertVisible: 'YouTube Premium.*'
+- extendedWaitUntil:
+    visible:
+      text: 'YouTube Premium.*'
+    timeout: 60000

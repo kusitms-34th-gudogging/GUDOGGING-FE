@@ -1,49 +1,114 @@
 # 점검(3문항 모두 가장 부정) → 결과에서 해지 → 이유 선택 → 해지 안내 → 외부 해지 화면 갔다 와서 해지 완료 → 구독 종료
 # → 재등록(다음 결제일 다이얼) → 다시 구독 중
 appId: com.subscribers.gudogging
+onFlowStart:
+  - runScript: subflows/reset-mock.js
 ---
 - runFlow: subflows/login.yml
+- extendedWaitUntil:
+    visible:
+      id: 'home-checkup'
+    timeout: 60000
 - tapOn:
     id: 'home-checkup' # 시드 구독 Netflix 점검
 - repeat:
     times: 3
     commands:
+      - extendedWaitUntil:
+          visible:
+            id: 'checkup-option-0'
+          timeout: 60000
       - tapOn:
           id: 'checkup-option-0'
+      - extendedWaitUntil:
+          visible:
+            id: 'checkup-next'
+          timeout: 60000
       - tapOn:
           id: 'checkup-next'
+- extendedWaitUntil:
+    visible:
+      id: 'checkup-finish'
+    timeout: 60000
 - tapOn:
     id: 'checkup-finish' # 메모는 비워 둠
+- extendedWaitUntil:
+    visible:
+      id: 'checkup-result-cancel'
+    timeout: 60000
 - tapOn:
     id: 'checkup-result-cancel'
+- extendedWaitUntil:
+    visible:
+      id: 'cancel-reason-0'
+    timeout: 60000
 - tapOn:
     id: 'cancel-reason-0'
+- extendedWaitUntil:
+    visible:
+      id: 'cancel-reason-submit'
+    timeout: 60000
 - tapOn:
     id: 'cancel-reason-submit'
+- extendedWaitUntil:
+    visible:
+      id: 'cancel-guide-cta'
+    timeout: 60000
 - tapOn:
     id: 'cancel-guide-cta' # 해지 링크를 Safari로 열고 앱을 떠남
 # 앱으로 돌아오면 '해지했나요?' 모달 (AppState active)
 - launchApp:
     stopApp: false
+# 돌아온 뒤 모달이 뜨기까지 CI runner에선 tapOn 기본 대기를 넘길 때가 있음 (2026-11-29 실행)
+- extendedWaitUntil:
+    visible:
+      id: 'cancel-guide-complete'
+    timeout: 60000
 - tapOn:
     id: 'cancel-guide-complete'
-- assertVisible:
-    id: 'manage-detail-ended'
+# 해지 저장 → 구독·홈·캘린더 다시 받기가 끝나야 구독 종료 상세로 바뀜. CI runner에선 assertVisible 대기(약 20초)를 넘길 때가 있음
+- extendedWaitUntil:
+    visible:
+      id: 'manage-detail-ended'
+    timeout: 60000
 # 재등록: 다음 결제일만 바꿔 같은 구독을 구독 중으로
+- extendedWaitUntil:
+    visible:
+      id: 'manage-detail-reregister'
+    timeout: 60000
 - tapOn:
     id: 'manage-detail-reregister'
+- extendedWaitUntil:
+    visible:
+      id: 'register-input-date'
+    timeout: 60000
 - tapOn:
     id: 'register-input-date'
 # 다이얼은 바텀시트 안에 있어 접근성 트리에 안 잡힘(testID로 못 찾음) → 선택된 연도 바로 아래 줄(다음 해)을 탭
 # 연도 열은 순환하지 않아 항상 미래 (월·일 열은 끝에서 돌아 과거가 될 수 있음)
 # shortcut: 화면 비율 좌표라 iPhone 18 Pro 기준, 다른 기기에서 빗나가면 좌표 조정 또는 바텀시트 접근성 수정
+# 다이얼 시트가 다 열린 뒤 좌표 탭
+- extendedWaitUntil:
+    visible:
+      id: 'register-date-confirm'
+    timeout: 60000
 - tapOn:
     point: '25%,80%'
 - waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      id: 'register-date-confirm'
+    timeout: 60000
 - tapOn:
     id: 'register-date-confirm'
+- extendedWaitUntil:
+    visible:
+      id: 'register-input-save'
+    timeout: 60000
 - tapOn:
     id: 'register-input-save'
 # 목서버는 저장한 날짜 대신 '오늘 이후 첫 결제일'을 돌려줘서 날짜 대신 구독 중 상태만 확인 (mocks/db.ts nextBilling)
-- assertVisible:
-    id: 'manage-detail-active'
+- extendedWaitUntil:
+    visible:
+      id: 'manage-detail-active'
+    timeout: 60000

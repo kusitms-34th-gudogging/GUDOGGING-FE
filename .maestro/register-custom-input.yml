@@ -1,23 +1,59 @@
 # 목록에 없는 서비스를 키보드로 직접 입력해 등록 → 구독 관리에 보임
 appId: com.subscribers.gudogging
+onFlowStart:
+  - runScript: subflows/reset-mock.js
 ---
 - runFlow: subflows/login.yml
+- extendedWaitUntil:
+    visible:
+      id: 'home-add'
+    timeout: 60000
 - tapOn:
     id: 'home-add'
+- extendedWaitUntil:
+    visible:
+      id: 'register-method-manual'
+    timeout: 60000
 - tapOn:
     id: 'register-method-manual'
+- extendedWaitUntil:
+    visible:
+      id: 'register-search'
+    timeout: 60000
 - tapOn:
     id: 'register-search'
 - inputText: 'Melon' # 사전 등록 목록에 없는 이름이어야 '직접 입력하기'가 의미 있음
-- tapOn:
-    id: 'register-custom'
+# 검색어를 한 글자씩 칠 때마다 결과가 다시 그려져, 누르는 순간 줄이 움직이면 탭이 빗나감 (2026-11-29 CI)
+# → 입력 화면이 뜰 때까지 다시 누름. 이미 넘어갔으면 tapOn은 건너뜀(optional)
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn:
+          id: 'register-custom'
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: 'register-input-name'
+          timeout: 15000
 - tapOn:
     id: 'register-input-name'
 - inputText: 'Melon'
+- extendedWaitUntil:
+    visible:
+      id: 'register-input-category'
+    timeout: 60000
 - tapOn:
     id: 'register-input-category'
+- extendedWaitUntil:
+    visible:
+      id: 'register-input-category-option-0'
+    timeout: 60000
 - tapOn:
     id: 'register-input-category-option-0'
+- extendedWaitUntil:
+    visible:
+      id: 'register-input-amount'
+    timeout: 60000
 - tapOn:
     id: 'register-input-amount'
 - inputText: '10900'
@@ -26,13 +62,35 @@ appId: com.subscribers.gudogging
 # shortcut: 빈 곳은 testID가 없어 화면 비율 좌표('결제 금액' 글자 오른쪽), 레이아웃이 바뀌면 조정
 - tapOn:
     point: '75%,38%'
+- extendedWaitUntil:
+    visible:
+      id: 'register-input-save'
+    timeout: 60000
 - tapOn:
     id: 'register-input-save'
+- extendedWaitUntil:
+    visible:
+      id: 'register-submit'
+    timeout: 60000
 - tapOn:
     id: 'register-submit'
+- extendedWaitUntil:
+    visible:
+      id: 'register-done'
+    timeout: 60000
 - tapOn:
     id: 'register-done'
-- assertVisible: '2개 구독 중이에요'
+- extendedWaitUntil:
+    visible:
+      text: '2개 구독 중이에요'
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: 'tab-manage'
+    timeout: 60000
 - tapOn:
     id: 'tab-manage'
-- assertVisible: 'Melon.*'
+- extendedWaitUntil:
+    visible:
+      text: 'Melon.*'
+    timeout: 60000

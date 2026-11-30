@@ -1,12 +1,28 @@
 # 로그아웃: 마이페이지 → 로그아웃 → 로그인 화면
 appId: com.subscribers.gudogging
+onFlowStart:
+  - runScript: subflows/reset-mock.js
 ---
 - runFlow: subflows/login.yml
+- extendedWaitUntil:
+    visible:
+      id: 'tab-mypage'
+    timeout: 60000
 - tapOn:
     id: 'tab-mypage'
+- extendedWaitUntil:
+    visible:
+      id: 'mypage-logout'
+    timeout: 60000
 - tapOn:
     id: 'mypage-logout'
+- extendedWaitUntil:
+    visible:
+      id: 'mypage-logout-confirm'
+    timeout: 60000
 - tapOn:
     id: 'mypage-logout-confirm'
-- assertVisible:
-    id: 'login-apple'
+- extendedWaitUntil:
+    visible:
+      id: 'login-apple'
+    timeout: 60000

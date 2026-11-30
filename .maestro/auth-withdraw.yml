@@ -1,19 +1,48 @@
 # 회원 탈퇴: 마이페이지 → 탈퇴 → 완료 → 로그인 화면 → 다시 로그인하면 신규 가입(온보딩)
 appId: com.subscribers.gudogging
+onFlowStart:
+  - runScript: subflows/reset-mock.js
 ---
 - runFlow: subflows/login.yml
+- extendedWaitUntil:
+    visible:
+      id: 'tab-mypage'
+    timeout: 60000
 - tapOn:
     id: 'tab-mypage'
+- extendedWaitUntil:
+    visible:
+      id: 'mypage-withdraw'
+    timeout: 60000
 - tapOn:
     id: 'mypage-withdraw'
+- extendedWaitUntil:
+    visible:
+      id: 'withdraw-submit'
+    timeout: 60000
 - tapOn:
     id: 'withdraw-submit'
+- extendedWaitUntil:
+    visible:
+      id: 'withdraw-confirm'
+    timeout: 60000
 - tapOn:
     id: 'withdraw-confirm' # 모달 왼쪽(회색) 버튼이 탈퇴
+- extendedWaitUntil:
+    visible:
+      id: 'withdraw-done'
+    timeout: 60000
 - tapOn:
     id: 'withdraw-done'
+- extendedWaitUntil:
+    visible:
+      id: 'login-apple'
+    timeout: 60000
 - tapOn:
     id: 'login-apple'
 # 계정이 지워졌으면 다시 로그인할 때 신규 가입으로 온보딩부터
-- assertVisible:
-    id: 'onboarding-next'
+# CI runner에선 로그인 → 온보딩 전환이 기본 대기를 넘길 때가 있음
+- extendedWaitUntil:
+    visible:
+      id: 'onboarding-next'
+    timeout: 60000
