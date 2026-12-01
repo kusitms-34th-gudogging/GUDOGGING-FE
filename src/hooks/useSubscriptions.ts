@@ -104,6 +104,8 @@ export const invalidateSubscriptionData = (client: QueryClient) =>
 export const useSubscriptions = (status: SubscriptionStatus, sort?: SubscriptionSort) =>
   useQuery({
     queryKey: subscriptionKeys.list(status, sort),
+    // 앱 안에서 구독을 바꾸면 invalidateSubscriptionData가 무효화. 그 외엔 5분 동안 다시 들어와도 재요청 안 함
+    staleTime: 5 * 60_000,
     queryFn: ({ signal }) =>
       request<SubscriptionListResponse>(
         `/api/v1/subscriptions?status=${status}${sort ? `&sort=${sort}` : ''}`,
@@ -210,6 +212,8 @@ export const useSubscription = (id?: string) =>
   useQuery({
     queryKey: subscriptionKeys.detail(id ?? ''),
     enabled: !!id,
+    // 앱 안에서 구독을 바꾸면 invalidateSubscriptionData가 무효화. 그 외엔 5분 동안 다시 들어와도 재요청 안 함
+    staleTime: 5 * 60_000,
     queryFn: ({ signal }) =>
       request<SubscriptionDetailResponse>(`/api/v1/subscriptions/${id}`, { signal }),
     select: toDetail,
