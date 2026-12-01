@@ -10,6 +10,7 @@ import {
   type SkImage,
   vec,
 } from '@shopify/react-native-skia';
+import { colors } from '@tokens';
 import { useEffect, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import {
@@ -55,13 +56,13 @@ const BLUR_1 = {
   red: {
     start: [219.161, -88.8254],
     end: [269.163, 860.897],
-    colors: ['#FFF2F1', '#FA2D48', '#D50333'],
+    colors: [colors.red[100], colors.red[500], colors.red[600]],
     positions: [0.103476, 0.63531, 1],
   },
   green: {
     start: [309.79, -99.3705],
     end: [179.749, 842.735],
-    colors: ['#FEF3E7', '#018761', '#EBF9F2'],
+    colors: [colors.warning[100], colors.success[600], colors.success[100]],
     positions: [0.223843, 0.663759, 1],
   },
 } as const;
@@ -96,7 +97,7 @@ const easeOutCubic = (x: number) => {
 };
 
 const gradientPath = (d: string, g?: typeof BLUR_1.red | typeof BLUR_1.green) => (
-  <Path path={Skia.Path.MakeFromSVGString(d)!} color="#FEF3E7" dither>
+  <Path path={Skia.Path.MakeFromSVGString(d)!} color={colors.warning[100]} dither>
     {g && (
       <LinearGradient
         start={vec(g.start[0], g.start[1])}

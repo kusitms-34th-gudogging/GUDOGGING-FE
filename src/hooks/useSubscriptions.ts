@@ -91,6 +91,8 @@ export const subscriptionKeys = {
   list: (status: SubscriptionStatus, sort?: SubscriptionSort) =>
     [...subscriptionKeys.all, 'list', { status, sort }] as const,
   detail: (id: string) => [...subscriptionKeys.all, 'detail', id] as const,
+  detailAt: (id: string, baseDate: string) =>
+    [...subscriptionKeys.detail(id), { baseDate }] as const,
 };
 
 // 구독을 바꾸면 목록·상세·홈 요약·캘린더가 모두 달라짐
@@ -246,7 +248,7 @@ export interface CalendarPaymentDetail extends Pick<
 export const useCalendarPaymentDetail = (id: string, date: Date) => {
   const baseDate = formatDate(date);
   return useQuery({
-    queryKey: [...subscriptionKeys.detail(id), { baseDate }],
+    queryKey: subscriptionKeys.detailAt(id, baseDate),
     queryFn: ({ signal }) =>
       request<SubscriptionDetailResponse>(`/api/v1/subscriptions/${id}?baseDate=${baseDate}`, {
         signal,
