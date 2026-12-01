@@ -14,8 +14,11 @@ import { TopBar } from '@/components/common/TopBar';
 import { AddServiceRow } from '@/components/register/AddServiceRow';
 import { FadeScrollView } from '@/components/register/FadeScrollView';
 import { type Service, serviceLogo } from '@/constants/services';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { getFoundServiceIds, useRegisterDraft, useRegisterStep } from '@/hooks/useRegisterDraft';
 import { useServices } from '@/hooks/useServices';
+
+const SEARCH_DEBOUNCE_MS = 200;
 
 interface ServiceRowProps {
   service: Service;
@@ -83,9 +86,13 @@ export const RegisterServiceSelectScreen = ({ more }: RegisterServiceSelectScree
     else setSelectedIds(flip(useRegisterDraft.getState().selectedIds));
   };
   const keyword = query.trim();
+  // 입력이 멈춘 뒤에만 검색 (글자마다 요청하지 않게). 목록·제목은 검색한 값 기준
+  const debounced = useDebouncedValue(keyword, SEARCH_DEBOUNCE_MS);
+  // 다 지우면 기다리지 않고 바로 전체 목록 (이미 받아 둔 데이터라 요청 없음)
+  const searched = keyword ? debounced : '';
   // 전체 목록(칩 이름 찾기용)과 검색 결과. 검색·순서·지금 구독 중인 서비스 제외는 서버가 정함 (명세·백엔드 확인)
   const all = useServices();
-  const search = useServices(keyword);
+  const search = useServices(searched);
   const results = search.data ?? [];
   // 칩은 선택한 순서대로
   const selected = selectedIds.flatMap((id) => (all.data ?? []).filter((s) => s.id === id));
@@ -143,7 +150,7 @@ export const RegisterServiceSelectScreen = ({ more }: RegisterServiceSelectScree
         </View>
         <View className="flex-1 gap-inline-xs">
           <Text className="text-text-primary text-body3-semibold">
-            {keyword ? '검색 결과' : '전체'}
+            {searched ? '검색 결과' : '전체'}
           </Text>
           {!search.data && (
             <QueryState isError={search.isError} onRetry={() => void search.refetch()} />
