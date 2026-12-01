@@ -28,5 +28,6 @@
 ## 검사: 지침 문서 커밋·`pnpm check`·PR CI에서 자동 실행. 직접 실행은 `pnpm docs:check`
 
 - 적힌 `.md` 경로가 실제로 있는지
+- 적힌 코드 경로(`` `src/...` ``·`` `mocks/...` `` 등)가 실제로 있는지. 아직 없는 자리 폴더는 `scripts/check-docs.mjs`의 `planned`에 추가
 - 규칙에 `paths`가 있는지
 - `docs`·스킬이 다른 문서 어딘가에서 안내되는지 (아무도 안 가리키는 문서 금지)

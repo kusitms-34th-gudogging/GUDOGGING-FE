@@ -41,6 +41,20 @@ for (const [file, text] of texts) {
   if (needsRef && !referenced) errors.push(`${file}: 어떤 문서도 이 경로를 안내하지 않음 (고아)`);
 }
 
+// 문서에 `src/...` 처럼 적힌 코드 경로가 실제로 있는지 (파일을 옮기거나 지우면 문서가 낡음)
+// 아직 없지만 규칙에서 자리를 정해 둔 폴더는 제외
+const planned = ['src/app/api', 'src/server'];
+for (const [file, text] of texts) {
+  for (const [, raw] of text.matchAll(
+    /`((?:src|mocks|scripts|tokens|perf|\.maestro|\.github)\/[^`\s]*)`/g,
+  )) {
+    if (/[*{]|xxx|Xxx|\.\.\./.test(raw)) continue; // 글롭·자리표시자
+    const path = raw.replace(/:\d+$/, '').replace(/\/$/, '');
+    if (planned.some((p) => path === p || path.startsWith(`${p}/`))) continue;
+    if (!existsSync(join(root, path))) errors.push(`${file}: 없는 코드 경로 \`${raw}\``);
+  }
+}
+
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
