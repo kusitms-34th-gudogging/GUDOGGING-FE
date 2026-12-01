@@ -47,7 +47,7 @@ it('R-10 서비스 검색어 5글자 입력', async () => {
   await measure('R-10', () => user.type(screen.getByPlaceholderText('검색'), 'netfl'));
 });
 
-it('R-11 검색 결과에서 서비스 1개 선택', async () => {
+it('R-11 전체 목록에서 서비스 1개 선택', async () => {
   const user = await renderSelect();
   await measure('R-11', () => user.press(screen.getByRole('checkbox', { name: 'Netflix' })));
 });
