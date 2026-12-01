@@ -21,6 +21,7 @@ import { useDeleteSubscriptions } from '@/hooks/useDeleteSubscriptions';
 import { useSetSteadySubscription } from '@/hooks/useSetSteadySubscription';
 import { useToast } from '@/hooks/useToast';
 import { track } from '@/lib/analytics';
+import { openCanceledDetail } from '@/lib/cancelNavigation';
 import { formatCycle, formatWon } from '@/utils/formatPayment';
 import { monthly } from '@/utils/homeSummary';
 import { fillName } from '@/utils/josa';
@@ -241,7 +242,7 @@ export const SubscriptionDetailScreen = ({
           className="flex-1"
         />
       </View>
-      {/* 해지 완료하면 상세를 다시 불러와 같은 경로가 구독 종료(M-05) 화면으로 바뀜 */}
+      {/* 해지 완료하면 구독 관리 위에 구독 종료(M-05) 상세를 새로 엶 */}
       <Modal
         visible={confirmOpen}
         onClose={() => setConfirmOpen(false)}
@@ -261,7 +262,11 @@ export const SubscriptionDetailScreen = ({
                 amount: monthly(s),
                 cancel_from: 'push',
               });
-              show({ type: 'success', message: fillName('{name}을 해지했어요', s.name) });
+              openCanceledDetail(s.id);
+              show(
+                { type: 'success', message: fillName('{name}을 해지했어요', s.name) },
+                { nextScreen: true },
+              );
             },
             () => show({ type: 'error', message: '저장하지 못했어요' }),
           )

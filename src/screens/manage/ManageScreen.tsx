@@ -1,5 +1,12 @@
-import { router, useFocusEffect, useScrollToTop } from 'expo-router';
-import { memo, useCallback, useRef, useState } from 'react';
+import {
+  type NativeStackNavigationProp,
+  router,
+  useFocusEffect,
+  useLocalSearchParams,
+  useNavigation,
+  useScrollToTop,
+} from 'expo-router';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, type ScrollViewInstance, View } from 'react-native';
 import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 
@@ -100,8 +107,23 @@ const ManageRow = memo(function ManageRow({
 export const ManageScreen = () => {
   const scrollRef = useRef<ScrollViewInstance>(null);
   useScrollToTop(scrollRef);
-  const [tab, setTab] = useState<Tab>('ACTIVE');
+  // 해지 완료 후(openCanceledDetail) ?tab=ACTIVE로 오면 구독 중 탭으로. 같은 값으로 다시 와도 바뀌게 받은 뒤 지움
+  const { tab: tabParam } = useLocalSearchParams<{ tab?: Tab }>();
+  const [tab, setTab] = useState<Tab>(tabParam ?? 'ACTIVE');
   const [sort, setSort] = useState<SubscriptionSort>();
+  const [seenTabParam, setSeenTabParam] = useState(tabParam);
+  if (tabParam !== seenTabParam) {
+    setSeenTabParam(tabParam);
+    if (tabParam) {
+      setTab(tabParam);
+      setSort(undefined);
+    }
+  }
+  // 탭 화면이지만 setParams 타입만 빌려 씀 (RegisterDoneScreen과 같음)
+  const navigation = useNavigation<NativeStackNavigationProp<Record<string, { tab?: Tab }>>>();
+  useEffect(() => {
+    if (tabParam) navigation.setParams({ tab: undefined });
+  }, [tabParam, navigation]);
   const [sortOpen, setSortOpen] = useState(false);
   // 정렬 메뉴가 열리면 화살표가 위로 돌아감 (SVG에 rotate 클래스를 주면 NativeWind가 렌더 에러를 내서 감싼 View를 회전)
   const chevronStyle = useAnimatedStyle(
