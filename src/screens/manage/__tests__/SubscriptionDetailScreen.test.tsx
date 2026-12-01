@@ -31,6 +31,8 @@ const renderDetail = async (confirmCancel = false, routes: Record<string, unknow
       'checkup/[id]/index': () => null,
       'checkup/[id]/cancel': () => null,
       'register/input': () => null,
+      manage: () => null,
+      'manage/detail/[id]': () => null,
     },
     { initialUrl: '/', wrapper: createQueryWrapper() },
   );
@@ -110,7 +112,7 @@ describe('SubscriptionDetailScreen', () => {
     expect(screen).toHavePathname('/');
   });
 
-  it('해지 완료를 누르면 이 구독을 해지 완료 처리한다', async () => {
+  it('해지 완료를 누르면 이 구독을 해지 완료 처리하고, 구독 관리 위 구독 상세로 간다', async () => {
     const user = await renderDetail(true, {
       'PATCH /api/v1/subscriptions/netflix/cancel': null,
     });
@@ -118,7 +120,9 @@ describe('SubscriptionDetailScreen', () => {
     await user.press(screen.getByRole('button', { name: '해지 완료' }));
 
     expect(bodyOf('PATCH')?.url).toBe('https://api.test/api/v1/subscriptions/netflix/cancel');
-    expect(await screen.findByText('Netflix를 해지했어요')).toBeOnTheScreen();
+    await waitFor(() => expect(screen).toHavePathname('/manage/detail/netflix'));
+    await act(() => router.back());
+    expect(screen).toHavePathname('/manage');
   });
 
   it('해지 완료 처리에 실패하면 저장 실패 토스트를 띄운다', async () => {

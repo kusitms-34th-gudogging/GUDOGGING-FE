@@ -1,5 +1,5 @@
 import { act, userEvent } from '@testing-library/react-native';
-import { router, Slot, Stack } from 'expo-router';
+import { router, Slot, Stack, Tabs } from 'expo-router';
 import { renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import SubscriptionDetailRoute from '@/app/manage/detail/[id]';
@@ -313,7 +313,7 @@ describe('ManageScreen', () => {
     expect(await screen.findByRole('button', { name: button })).toBeOnTheScreen();
   });
 
-  it('해지 완료 후 상세가 구독 종료 화면으로 먼저 바뀌어도 해지 완료 토스트를 띄운다', async () => {
+  it('해지 완료하면 구독 관리(구독 중 탭) 위 구독 종료 상세로 가고, 상세가 먼저 바뀌어도 토스트를 띄운다', async () => {
     let canceled = false;
     const detail = {
       subscriptionId: 'a',
@@ -347,15 +347,35 @@ describe('ManageScreen', () => {
       }
       return base(input, init);
     });
-    const user = await renderManage(true, StackToastLayout);
-    await screen.findByRole('button', { name: '빠른 결제 상세' });
+    // 앱처럼 탭 화면이 뒤에 살아 있는 구조 (구독 종료 탭을 보던 상태가 남음)
+    await renderRouter(
+      {
+        _layout: StackToastLayout,
+        '(tabs)/_layout': () => (
+          <Tabs>
+            <Tabs.Screen name="index" />
+            <Tabs.Screen name="manage" />
+          </Tabs>
+        ),
+        '(tabs)/index': () => null,
+        '(tabs)/manage': () => <ManageScreen />,
+        'manage/detail/[id]': SubscriptionDetailRoute,
+      },
+      { initialUrl: '/manage', wrapper: createQueryWrapper() },
+    );
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.press(await screen.findByRole('tab', { name: '구독 종료 1' }));
+    // 해지 확인 알림(N-02)으로 들어온 상황
     await act(() => router.push('/manage/detail/a?confirmCancel=1'));
 
     await user.press(await screen.findByRole('button', { name: '해지 완료' }));
     expect(await screen.findByRole('button', { name: '재등록하기' })).toBeOnTheScreen();
     await act(() => jest.advanceTimersByTimeAsync(1000));
-
     expect(await screen.findByText('빠른 결제를 해지했어요')).toBeOnTheScreen();
+
+    await user.press(screen.getByRole('button', { name: '뒤로 가기' }));
+    expect(screen).toHavePathname('/manage');
+    expect(await screen.findByRole('tab', { name: '구독 중 2', selected: true })).toBeOnTheScreen();
   });
 
   it('상세에서 삭제하면 목록으로 돌아와 삭제 완료 토스트를 띄운다', async () => {
