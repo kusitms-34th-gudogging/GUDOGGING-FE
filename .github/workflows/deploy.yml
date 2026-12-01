@@ -134,6 +134,10 @@ jobs:
             BUILD=$(npx eas-cli@latest build:list -p ios --build-profile production --fingerprint-hash "$HASH" --limit 1 --json --non-interactive 2>/dev/null | jq -c '.[0] // {}' 2>/dev/null || true)
           fi
           [ -n "$BUILD" ] || BUILD='{}'
+          # --json 출력은 빌드를 예약할 때 값이라 status가 NEW로 남음 → 끝난 뒤 상태로 다시 조회 (build:view는 --non-interactive 없음)
+          ID=$(echo "$BUILD" | jq -r '.id // empty')
+          FRESH=$([ -n "$ID" ] && npx eas-cli@latest build:view "$ID" --json 2>/dev/null | jq -c 'select(.id)' 2>/dev/null || true)
+          [ -n "$FRESH" ] && BUILD=$FRESH
           jq -n \
             --arg outcome "$OUTCOME" \
             --arg title "$TITLE" \
