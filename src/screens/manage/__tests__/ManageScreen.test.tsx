@@ -301,8 +301,12 @@ describe('ManageScreen', () => {
     expect(screen).toHavePathname('/');
   });
 
-  it('상세 경로는 구독 상태에 따라 구독 중·구독 종료 화면을 고른다', async () => {
-    const detail = (status: string) => ({
+  // 상세는 5분 동안 캐시를 다시 쓰므로(staleTime) 상태마다 새로 렌더
+  it.each([
+    ['ACTIVE', '구독 점검'],
+    ['ENDED', '재등록하기'],
+  ])('상세 경로는 구독 상태(%s)에 따라 화면을 고른다 (%s 버튼)', async (status, button) => {
+    const detail = {
       subscriptionId: 'a',
       status,
       serviceName: '빠른 결제',
@@ -318,18 +322,12 @@ describe('ManageScreen', () => {
       totalPaidAmount: 261000,
       latestCheckup: null,
       pastCheckupAverage: null,
-    });
-    mockLists({ 'GET /api/v1/subscriptions/a': detail('ACTIVE') });
+    };
+    mockLists({ 'GET /api/v1/subscriptions/a': detail });
     const user = await renderManage(true);
 
     await user.press(await screen.findByRole('button', { name: '빠른 결제 상세' }));
-    expect(await screen.findByRole('button', { name: '구독 점검' })).toBeOnTheScreen();
-
-    jest.restoreAllMocks();
-    mockLists({ 'GET /api/v1/subscriptions/a': detail('ENDED') });
-    await user.press(screen.getByRole('button', { name: '뒤로 가기' }));
-    await user.press(await screen.findByRole('button', { name: '빠른 결제 상세' }));
-    expect(await screen.findByRole('button', { name: '재등록하기' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: button })).toBeOnTheScreen();
   });
 
   it('해지 완료 후 상세가 구독 종료 화면으로 먼저 바뀌어도 해지 완료 토스트를 띄운다', async () => {

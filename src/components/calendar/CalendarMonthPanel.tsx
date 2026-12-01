@@ -30,6 +30,12 @@ export const CalendarMonthPanel = ({
 }: CalendarMonthPanelProps) => {
   const month = monthOf(page);
   const cells = monthCells(month);
+  // 날짜 칸이 memo라 모든 칸에 같은 함수를 넘김. 다른 달 날짜는 눌리지 않아(disabled) 이번 달의 그 날짜
+  // month(Date)를 직접 쓰면 React Compiler가 선택이 바뀔 때마다 함수를 새로 만들어서 page만 씀
+  const selectDay = (date: number) => {
+    const m = monthOf(page);
+    onSelect(new Date(m.getFullYear(), m.getMonth(), date));
+  };
   const style = useAnimatedStyle(() => ({
     transform: [{ translateX: page * width + offset.get() }],
   }));
@@ -54,7 +60,7 @@ export const CalendarMonthPanel = ({
                 selected={inMonth && sameDay(d, selected)}
                 disabled={!inMonth}
                 sunday={d.getDay() === 0}
-                onPress={() => onSelect(d)}
+                onPress={selectDay}
                 className="flex-1"
               />
             );

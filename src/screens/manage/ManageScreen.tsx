@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useScrollToTop } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { memo, useCallback, useRef, useState } from 'react';
 import { Pressable, ScrollView, type ScrollViewInstance, View } from 'react-native';
 import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 
@@ -32,6 +32,70 @@ import { formatWon } from '@/utils/formatPayment';
 type Tab = 'ACTIVE' | 'ENDED';
 
 const monthDay = (d: Date) => `${d.getMonth() + 1}월 ${d.getDate()}일`;
+
+type ManageItem = NonNullable<ReturnType<typeof useSubscriptions>['data']>['subscriptions'][number];
+
+interface ManageRowProps {
+  item: ManageItem;
+  tab: Tab;
+  selecting: boolean;
+  checked: boolean;
+  onToggle: (id: string) => void;
+}
+
+// 목록 한 줄. .map 안 요소는 React Compiler가 메모하지 못해 memo로 바뀐 줄만 다시 그림
+// (화면이 다시 그려질 때·한 줄을 체크할 때 나머지 줄은 그대로)
+const ManageRow = memo(function ManageRow({
+  item: s,
+  tab,
+  selecting,
+  checked,
+  onToggle,
+}: ManageRowProps) {
+  const cost = formatWon(tab === 'ACTIVE' ? s.amount : s.monthlyAmount);
+  const subtitle =
+    tab === 'ACTIVE'
+      ? // 주기와 관계없이 다음 결제일 (연·주 결제에 '매월'이 틀려서). 주기는 구독 상세에서 확인
+        `${monthDay(s.nextDate!)} · ${dDayLabel(s.dDay!)}`
+      : `${monthDay(s.cancelledAt!)} 해지 · 총 지출 ${formatWon(s.totalSpent!)}`;
+  return selecting ? (
+    // 삭제 선택 중엔 행 어디를 눌러도 체크 (상세 이동 없음)
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={s.name}
+      accessibilityState={{ checked }}
+      onPress={() => onToggle(s.id)}
+    >
+      <ListItem
+        title={s.name}
+        subtitle={subtitle}
+        showSubtitle
+        logo={serviceLogo(s.logoUrl)}
+        showLogo
+        cost={cost}
+        showCost
+        showCheckBox
+        checked={checked}
+        onCheckedChange={() => onToggle(s.id)}
+      />
+    </Pressable>
+  ) : (
+    // 행 전체가 터치 영역 → 구독 상세 (상태에 따라 M-03 · M-05)
+    <ListItem
+      title={s.name}
+      subtitle={subtitle}
+      showSubtitle
+      logo={serviceLogo(s.logoUrl)}
+      showLogo
+      cost={cost}
+      showCost
+      iconRightAction={{
+        accessibilityLabel: `${s.name} 상세`,
+        onPress: () => router.push(`/manage/detail/${s.id}`),
+      }}
+    />
+  );
+});
 
 // M-01 등록된 구독 없음 · M-02 구독 중 탭(.1 더보기 · .2 삭제 선택 · .3 삭제 모달) · M-04 구독 종료 탭
 export const ManageScreen = () => {
@@ -87,15 +151,9 @@ export const ManageScreen = () => {
   // 정렬 (M-02.4): 기본은 탭마다 결제일 순 · 해지일 순(서버 기본값), 금액 높은 순은 두 탭 모두
   const defaultSortLabel = tab === 'ACTIVE' ? '결제일 순' : '해지일 순';
   const sortLabel = sort ? '금액 높은 순' : defaultSortLabel;
-  // 탭을 막 바꿔 이전 탭 데이터(placeholder)면 형식이 안 맞아 만들지 않음 (구독 중엔 해지일이 없음)
-  const items = (isPlaceholderData ? [] : (data?.subscriptions ?? [])).map((s) => ({
-    ...s,
-    subtitle:
-      tab === 'ACTIVE'
-        ? // 주기와 관계없이 다음 결제일 (연·주 결제에 '매월'이 틀려서). 주기는 구독 상세에서 확인
-          `${monthDay(s.nextDate!)} · ${dDayLabel(s.dDay!)}`
-        : `${monthDay(s.cancelledAt!)} 해지 · 총 지출 ${formatWon(s.totalSpent!)}`,
-  }));
+  // 탭을 막 바꿔 이전 탭 데이터(placeholder)면 형식이 안 맞아 그리지 않음 (구독 중엔 해지일이 없음)
+  // 캐시의 항목 객체를 그대로 넘겨야 화면이 다시 그려져도 줄(memo)은 건너뜀
+  const items = isPlaceholderData ? [] : (data?.subscriptions ?? []);
   const snap = useRowSnap(items.length);
 
   return (
@@ -249,43 +307,13 @@ export const ManageScreen = () => {
               >
                 {items.map((s, i) => (
                   <View key={s.id} onLayout={snap.onRowLayout(i)}>
-                    {selecting ? (
-                      // 삭제 선택 중엔 행 어디를 눌러도 체크 (상세 이동 없음)
-                      <Pressable
-                        accessibilityRole="checkbox"
-                        accessibilityLabel={s.name}
-                        accessibilityState={{ checked: picked.includes(s.id) }}
-                        onPress={() => toggle(s.id)}
-                      >
-                        <ListItem
-                          title={s.name}
-                          subtitle={s.subtitle}
-                          showSubtitle
-                          logo={serviceLogo(s.logoUrl)}
-                          showLogo
-                          cost={formatWon(tab === 'ACTIVE' ? s.amount : s.monthlyAmount)}
-                          showCost
-                          showCheckBox
-                          checked={picked.includes(s.id)}
-                          onCheckedChange={() => toggle(s.id)}
-                        />
-                      </Pressable>
-                    ) : (
-                      // 행 전체가 터치 영역 → 구독 상세 (상태에 따라 M-03 · M-05)
-                      <ListItem
-                        title={s.name}
-                        subtitle={s.subtitle}
-                        showSubtitle
-                        logo={serviceLogo(s.logoUrl)}
-                        showLogo
-                        cost={formatWon(tab === 'ACTIVE' ? s.amount : s.monthlyAmount)}
-                        showCost
-                        iconRightAction={{
-                          accessibilityLabel: `${s.name} 상세`,
-                          onPress: () => router.push(`/manage/detail/${s.id}`),
-                        }}
-                      />
-                    )}
+                    <ManageRow
+                      item={s}
+                      tab={tab}
+                      selecting={selecting}
+                      checked={picked.includes(s.id)}
+                      onToggle={toggle}
+                    />
                   </View>
                 ))}
               </ScrollView>
