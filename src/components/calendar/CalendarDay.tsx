@@ -21,7 +21,8 @@ interface CalendarDayProps {
   disabled?: boolean;
   /** 일요일이면 날짜를 brand 색으로 (요일 머리글과 같음). 오늘·선택·다른 달 날짜는 그 상태 색이 우선 */
   sunday?: boolean;
-  onPress?: () => void;
+  /** 누른 날짜(일)를 넘김. 칸마다 함수를 새로 만들지 않고 모든 칸에 같은 함수를 넘기게 */
+  onPress?: (date: number) => void;
   className?: string;
 }
 
@@ -99,7 +100,7 @@ export const CalendarDay = ({
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
       disabled={disabled}
-      onPress={onPress}
+      onPress={() => onPress?.(date)}
       // Figma: 날짜 원과 내용 사이 로고는 0, 서비스명은 2
       className={cn(
         'h-[72px] w-[47px] items-center px-s2',
