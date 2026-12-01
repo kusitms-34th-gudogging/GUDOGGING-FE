@@ -1,5 +1,5 @@
 import { cva, type VariantProps } from 'class-variance-authority';
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import type { SvgProps } from 'react-native-svg';
 
@@ -49,6 +49,8 @@ interface TopBarProps extends VariantProps<typeof topBarVariants> {
   onTextActionPress?: () => void;
   /** E2E에서 텍스트 버튼을 찾는 testID */
   textActionTestID?: string;
+  /** 오른쪽 아이콘 슬롯 대신 그릴 요소 (Main 텍스트 버튼 등) */
+  trailing?: ReactNode;
   className?: string;
 }
 
@@ -72,6 +74,7 @@ export const TopBar = ({
   textAction,
   onTextActionPress,
   textActionTestID,
+  trailing,
   className,
 }: TopBarProps) => {
   const isDetail = variant === 'detail';
@@ -97,23 +100,27 @@ export const TopBar = ({
         {title}
       </Text>
       <View className={cn('flex-row justify-end', isDetail && 'w-[88px]')}>
-        {isDetail && showTextAction && textAction && onTextActionPress ? (
-          <Pressable
-            accessibilityRole="button"
-            testID={textActionTestID}
-            onPress={onTextActionPress}
-            className="h-touch-target justify-center pl-inset-xs pr-inset-md active:opacity-pressed"
-          >
-            <Text numberOfLines={1} className="max-w-[64px] text-text-secondary text-body2-regular">
-              {textAction}
-            </Text>
-          </Pressable>
-        ) : (
-          <>
-            <ActionSlot show={showAction2} action={action2} />
-            <ActionSlot show={showAction1} action={action1} />
-          </>
-        )}
+        {trailing ??
+          (isDetail && showTextAction && textAction && onTextActionPress ? (
+            <Pressable
+              accessibilityRole="button"
+              testID={textActionTestID}
+              onPress={onTextActionPress}
+              className="h-touch-target justify-center pl-inset-xs pr-inset-md active:opacity-pressed"
+            >
+              <Text
+                numberOfLines={1}
+                className="max-w-[64px] text-text-secondary text-body2-regular"
+              >
+                {textAction}
+              </Text>
+            </Pressable>
+          ) : (
+            <>
+              <ActionSlot show={showAction2} action={action2} />
+              <ActionSlot show={showAction1} action={action1} />
+            </>
+          ))}
       </View>
     </View>
   );
