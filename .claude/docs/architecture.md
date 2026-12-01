@@ -62,4 +62,4 @@ components/home/profileCard/Avatar.tsx  #          내부 조각
 
 ## 이럴 때 더 읽기
 
-- 파일 이름을 정할 때 → `.claude/rules/components.md` "파일명"
+- 파일 이름을 정할 때 → `.claude/rules/naming-imports.md` "파일명"

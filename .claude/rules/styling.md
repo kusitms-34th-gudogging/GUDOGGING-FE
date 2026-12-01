@@ -1,6 +1,10 @@
 ---
 paths:
-  - 'src/**/*.tsx'
+  # __tests__/ 제외하려고 깊이를 고정 (paths는 제외 패턴이 없음)
+  - 'src/app/**/*.tsx'
+  - 'src/components/*/*.tsx'
+  - 'src/components/*/*/index.tsx'
+  - 'src/screens/*/*.tsx'
 ---
 
 # 스타일링 규칙 (NativeWind v4)
