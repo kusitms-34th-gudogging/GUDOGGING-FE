@@ -13,6 +13,7 @@ import {
 import TabsLayout from '@/app/(tabs)/_layout';
 import SubscriptionDetailRoute from '@/app/manage/detail/[id]';
 import { ToastProvider } from '@/components/common/ToastProvider';
+import { useAppStateFocus } from '@/hooks/useAppStateFocus';
 import { useRegisterDraft } from '@/hooks/useRegisterDraft';
 import { invalidateSubscriptionData } from '@/hooks/useSubscriptions';
 import { TEST_SERVICES } from '@/lib/testing';
@@ -108,8 +109,14 @@ const respond = (input: string, method = 'GET') => {
 
 // 앱과 같은 기본값(staleTime 0)으로 새 QueryClient. N-08에서 직접 무효화하려고 꺼내 둠
 let client: QueryClient;
+// 앱처럼 루트에서 앱 복귀 감지 (src/app/_layout.tsx)
+const AppStateFocus = () => {
+  useAppStateFocus();
+  return null;
+};
 const Providers = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={client}>
+    <AppStateFocus />
     <ToastProvider>
       <GestureHandlerRootView>{children}</GestureHandlerRootView>
     </ToastProvider>
