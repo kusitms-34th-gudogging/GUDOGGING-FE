@@ -51,4 +51,5 @@ paths:
 - 누름·선택·disabled·포커스에 따라 색이나 위치가 바뀌는 요소를 만들거나 고칠 때 → `.claude/docs/styling/transition.md`
 - variant(Figma `Type`·`Size` 등)가 있는 컴포넌트를 만들거나 고칠 때 → `.claude/docs/styling/cva.md`
 - Figma 변수를 클래스로 옮길 때 → `.claude/docs/styling/token-classes.md`
+- 화면 최상위 레이아웃이나 하단 CTA·바텀시트처럼 화면 맨 아래 붙는 요소를 만들 때 → `.claude/docs/styling/safe-area.md`
 - 아이콘·그래픽 에셋(`AssetTile` 포함)을 화면에 넣을 때 → `.claude/docs/components/asset-usage.md`

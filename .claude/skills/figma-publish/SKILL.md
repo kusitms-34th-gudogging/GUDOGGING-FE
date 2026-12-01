@@ -31,11 +31,11 @@ Figma MCP 출력(React + Tailwind 웹 코드)은 **참고 자료**지 정답이 
 - Figma의 absolute 좌표 배치는 flex(`flex-row`, `gap-*`, `justify-*`)로 재구성. absolute는 실제로 겹치는 요소만
 - 고정 width/height는 버리고 `flex-1`·`w-full`·padding으로. 아이콘·아바타처럼 진짜 고정 크기만 `size-*`
 - 웹 전용 클래스(`hover:`, `cursor-*`, `grid`, `shadow-[...]` 복잡한 값) 제거. hover는 `active:`로
-- SafeArea·상태바 영역은 디자인에 그려져 있어도 직접 그리지 않음
+- SafeArea·상태바 영역은 디자인에 그려져 있어도 직접 그리지 않음. 수치 기준·`pt-safe`·`pb-safe`는 `.claude/docs/styling/safe-area.md`
 
 **에셋**
 
-- 단색 아이콘 (일부만 색 고정 포함) → `/add-icon` 스킬 절차대로 `src/assets/icons/`에 추가 후 `<XxxIcon className="size-icon-md text-icon-primary" />`
+- 단색 아이콘 (일부만 색 고정 포함) → `/add-icon` 스킬 절차대로 `src/assets/icons/`에 추가. 쓰는 법은 `.claude/docs/components/asset-usage.md`
 - 같은 아이콘이 이미 `src/assets/icons/index.ts`에 있으면 재사용
 - Figma `asset/*`·`asset-44/*` 그래픽(색 고정 SVG) → `src/assets/graphics/index.ts`에 있으면 재사용, 없으면 `/add-asset` 스킬 절차대로 추가
 - Figma `Asset tile` 인스턴스 → `AssetTile` 컴포넌트 (`asset-44/*`는 `tone="brand-bgx"`·`"mono-bgx"`)
