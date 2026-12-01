@@ -1,4 +1,5 @@
 import { cva } from 'class-variance-authority';
+import { memo } from 'react';
 import { Image, type ImageSourcePropType, Pressable, View } from 'react-native';
 
 import { Text } from '@/components/common/Text';
@@ -21,7 +22,7 @@ interface CalendarDayProps {
   disabled?: boolean;
   /** 일요일이면 날짜를 brand 색으로 (요일 머리글과 같음). 오늘·선택·다른 달 날짜는 그 상태 색이 우선 */
   sunday?: boolean;
-  /** 누른 날짜(일)를 넘김. 칸마다 함수를 새로 만들지 않고 모든 칸에 같은 함수를 넘기게 */
+  /** 누른 날짜(일)를 넘김. 칸마다 함수를 새로 만들지 않고 같은 함수를 넘기게 (memo가 동작하도록) */
   onPress?: (date: number) => void;
   className?: string;
 }
@@ -72,7 +73,8 @@ const dateVariants = cva('text-center transition-colors duration-200', {
 });
 
 // Figma Calendar day: 날짜 원(28) + 그날 결제 구독 로고(최대 2개, 넘치면 +N) 또는 서비스명(최대 3개)
-export const CalendarDay = ({
+// 한 달 35~42칸이 .map으로 그려짐. React Compiler는 .map 안 요소를 메모하지 못해 memo로 바뀐 칸만 다시 그림
+export const CalendarDay = memo(function CalendarDay({
   date,
   subscriptions = [],
   display = 'logo',
@@ -82,7 +84,7 @@ export const CalendarDay = ({
   sunday,
   onPress,
   className,
-}: CalendarDayProps) => {
+}: CalendarDayProps) {
   const state: DayState = disabled
     ? 'disabled'
     : selected
@@ -149,4 +151,4 @@ export const CalendarDay = ({
       )}
     </Pressable>
   );
-};
+});
