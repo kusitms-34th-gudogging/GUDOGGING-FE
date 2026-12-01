@@ -36,7 +36,7 @@ description: 테스트 코드를 작성할 때 사용. "테스트 짜줘", "테�
 
 1. `.claude/rules/e2e-test.md`를 먼저 읽음
 2. 실행 환경 확인: `maestro --version`, `java -version`, 시뮬레이터에 앱 설치 여부
-   - 없으면 플로우는 작성하되 **실행 확인 안 됨**을 사용자에게 알리고 설치·빌드 방법 안내 (설치는 사용자 확인 후)
+   - 없으면 플로우는 작성하되 **실행 확인 안 됨**을 사용자에게 알리고 설치·빌드 방법(`.claude/docs/testing/e2e-run.md`) 안내 (설치는 사용자 확인 후)
 3. **E2E 대상 고르기**(`.claude/rules/e2e-test.md`)로 Jest로 넘길 것은 빼고, 사용자 여정 하나만 정함. 여정 단계를 보여주고 **확인을 받은 뒤** 작성
 4. `.maestro/{도메인}-{여정}.yml` 작성. 공통 단계(로그인 등)는 `.maestro/subflows/`로 빼서 `runFlow`
 5. 선택자는 `.claude/rules/e2e-test.md` "선택자"대로. 필요한 요소에 `testID`가 없으면 추가할 위치를 사용자에게 알림
