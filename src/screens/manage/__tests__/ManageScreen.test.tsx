@@ -230,6 +230,23 @@ describe('ManageScreen', () => {
     expect(screen.queryByRole('button', { name: '구독 추가' })).not.toBeOnTheScreen();
   });
 
+  it('삭제 선택 중 취소를 누르면 선택을 풀고 일반 목록으로 돌아간다', async () => {
+    mockLists();
+    const user = await renderManage();
+    await user.press(await screen.findByRole('button', { name: '더보기' }));
+    expect(screen.queryByRole('button', { name: '취소' })).not.toBeOnTheScreen();
+    await user.press(screen.getByRole('menuitem', { name: '삭제' }));
+    // 선택 중엔 더보기 대신 취소
+    expect(screen.queryByRole('button', { name: '더보기' })).not.toBeOnTheScreen();
+    await user.press(screen.getByText('빠른 결제'));
+
+    await user.press(screen.getByRole('button', { name: '취소' }));
+
+    expect(screen.queryByText('1개 선택')).not.toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '더보기' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '구독 추가' })).toBeOnTheScreen();
+  });
+
   it('삭제 선택 중 다른 화면에 갔다 오면 선택을 풀고 선택 모드를 끝낸다', async () => {
     mockLists();
     const user = await renderManage(false, StackToastLayout);

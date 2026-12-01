@@ -12,6 +12,7 @@ import { MoreMenu } from '@/components/common/MoreMenu';
 import { QueryState } from '@/components/common/QueryState';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Text } from '@/components/common/Text';
+import { TextButton } from '@/components/common/TextButton';
 import { ToastOutlet } from '@/components/common/ToastProvider';
 import { TopBar } from '@/components/common/TopBar';
 import {
@@ -61,7 +62,7 @@ export const ManageScreen = () => {
     setSelecting(false);
     setPicked([]);
   };
-  // 하단 탭 이동·화면 이탈 시 선택 해제 후 선택 모드 종료 (설계서 M-02.2, 별도 취소 버튼 없음)
+  // 하단 탭 이동·화면 이탈 시에도 선택 해제 후 선택 모드 종료 (설계서 M-02.2)
   useFocusEffect(
     useCallback(
       () => () => {
@@ -104,6 +105,18 @@ export const ManageScreen = () => {
         showAction2={false}
         showAction1={!isEmpty}
         action1={{ icon: MoreIcon, accessibilityLabel: '더보기', onPress: () => setMenuOpen(true) }}
+        // 삭제 선택 중엔 더보기 자리에 취소 (Figma M-02.2). 바깥 여백 4 + mr 8 + 버튼 안쪽 8 = 글자 끝이 화면 여백 20
+        trailing={
+          selecting ? (
+            <TextButton
+              label="취소"
+              showChevron={false}
+              destructive
+              onPress={stopSelecting}
+              className="mr-inset-xs"
+            />
+          ) : undefined
+        }
       />
       <MoreMenu
         visible={menuOpen}
