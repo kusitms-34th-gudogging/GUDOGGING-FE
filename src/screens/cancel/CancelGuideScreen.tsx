@@ -16,6 +16,7 @@ import { useCancelSubscription } from '@/hooks/useCancelSubscription';
 import { useSubscription } from '@/hooks/useSubscriptions';
 import { useToast } from '@/hooks/useToast';
 import { track } from '@/lib/analytics';
+import { openCanceledDetail } from '@/lib/cancelNavigation';
 import { monthly } from '@/utils/homeSummary';
 import { fillName } from '@/utils/josa';
 
@@ -72,7 +73,7 @@ export const CancelGuideScreen = ({ subscriptionId }: CancelGuideScreenProps) =>
       .catch(() => show({ type: 'error', message: '페이지를 열지 못했어요' }));
   };
 
-  // 해지 완료 처리(구독 종료·해지일 저장·점검 알림 중단) 후 해지를 시작한 구독 상세로. 상세는 구독 종료(M-05)로 바뀜
+  // 해지 완료 처리(구독 종료·해지일 저장·점검 알림 중단) 후 구독 종료(M-05) 상세로
   const onComplete = () =>
     cancelSubscription.mutate(subscriptionId, {
       onSuccess: () => {
@@ -84,7 +85,7 @@ export const CancelGuideScreen = ({ subscriptionId }: CancelGuideScreenProps) =>
             amount: monthly(subscription),
             cancel_from: 'guide',
           });
-        router.dismissTo(`/manage/detail/${subscriptionId}`);
+        openCanceledDetail(subscriptionId);
         show(
           { type: 'success', message: fillName('{name}을 해지했어요', name) },
           { nextScreen: true },

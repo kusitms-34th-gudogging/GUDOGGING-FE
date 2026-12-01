@@ -1,5 +1,6 @@
 import { userEvent } from '@testing-library/react-native';
-import { renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { router } from 'expo-router';
+import { act, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { Linking } from 'react-native';
 
 import CancelGuideRoute from '@/app/cancel/[id]';
@@ -104,7 +105,7 @@ it('불러오지 못하면 다시 시도로 다시 요청한다', async () => {
   expect(guideCalls).toHaveLength(2);
 });
 
-it('해지 완료하면 해지 완료 처리 후 해지를 시작한 구독 상세로 돌아간다', async () => {
+it('해지 완료하면 해지 완료 처리 후 구독 관리 위 구독 상세로 가고, 해지 흐름 화면은 남지 않는다', async () => {
   mockApi({
     'GET /api/v1/subscriptions/melon': detail,
     'GET /api/v1/subscriptions/melon/cancel-guide': guide(),
@@ -116,14 +117,17 @@ it('해지 완료하면 해지 완료 처리 후 해지를 시작한 구독 상�
   });
   await renderRouter(
     {
+      index: () => null,
+      manage: () => null,
       'manage/detail/[id]': SubscriptionDetailRoute,
       'checkup/[id]/cancel': CheckupCancelRoute,
       'cancel/[id]': CancelGuideRoute,
     },
-    { initialUrl: '/manage/detail/melon', wrapper: createQueryWrapper() },
+    { initialUrl: '/', wrapper: createQueryWrapper() },
   );
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
   // 상세 → 해지 이유(건너뛰기) → 해지 안내
+  await act(() => router.push('/manage/detail/melon'));
   await user.press(await screen.findByRole('button', { name: '해지하기' }));
   await user.press(await screen.findByRole('button', { name: '건너뛰기' }));
   expect(screen).toHavePathname('/cancel/melon');
@@ -134,6 +138,9 @@ it('해지 완료하면 해지 완료 처리 후 해지를 시작한 구독 상�
   expect(await screen.findByText('멜론을 해지했어요')).toBeOnTheScreen();
   const patch = jest.mocked(globalThis.fetch).mock.calls.find(([, i]) => i?.method === 'PATCH');
   expect(String(patch?.[0])).toBe('https://api.test/api/v1/subscriptions/melon/cancel');
+  // 뒤로 가면 해지 안내·해지 이유·처음 상세가 아니라 구독 관리
+  await act(() => router.back());
+  expect(screen).toHavePathname('/manage');
 });
 
 it('해지 완료 처리에 실패하면 해지 안내에 남는다', async () => {
