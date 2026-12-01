@@ -38,6 +38,9 @@ export const calendarKeys = {
 export const useCalendar = (year: number, month: number) =>
   useQuery({
     queryKey: calendarKeys.month(year, month),
+    // 달을 넘길 때 이전·현재·다음 달 키가 한 칸씩 밀려 이미 받은 달도 다시 요청함 → 5분 동안 재사용
+    // 구독을 바꾸면 invalidateSubscriptionData가 무효화
+    staleTime: 5 * 60_000,
     queryFn: ({ signal }) =>
       request<CalendarResponse>(`/api/v1/calendar?year=${year}&month=${month}`, { signal }),
     select: (data) => ({

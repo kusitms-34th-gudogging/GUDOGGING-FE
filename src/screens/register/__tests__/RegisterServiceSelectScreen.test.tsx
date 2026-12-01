@@ -247,6 +247,36 @@ it('검색 결과에 없는 서비스를 골라 뒀어도 칩은 그대로 보�
   expect(screen.getByRole('button', { name: 'Netflix' })).toBeOnTheScreen();
 });
 
+// 입력이 멈춘 뒤에만 검색 (디바운스). 글자마다 요청하지 않음
+it('연달아 입력하는 동안엔 검색하지 않고, 멈추면 마지막 검색어로 한 번만 검색한다', async () => {
+  searchResults = { netfl: ['netflix'] };
+  const user = await renderSelect();
+
+  await user.type(screen.getByPlaceholderText('검색'), 'netfl');
+
+  expect(await screen.findByText('검색 결과')).toBeOnTheScreen();
+  const keywords = jest
+    .mocked(globalThis.fetch)
+    .mock.calls.map(([input]) => new URL(String(input)).searchParams.get('keyword'))
+    .filter((keyword) => keyword !== null);
+  expect(keywords).toEqual(['netfl']);
+});
+
+// 전체 목록은 처음에 받아 둬서 기다릴 이유가 없음
+it('검색어를 다 지우면 기다리지 않고 바로 전체 목록을 보여 준다', async () => {
+  searchResults = { 티: ['tving'] };
+  const user = await renderSelect();
+  const input = screen.getByPlaceholderText('검색');
+  await user.type(input, '티');
+  expect(await screen.findByText('검색 결과')).toBeOnTheScreen();
+  await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Netflix' })).toBeNull());
+
+  await user.clear(input);
+
+  expect(screen.getByText('전체')).toBeOnTheScreen();
+  expect(screen.getByRole('checkbox', { name: 'Netflix' })).toBeOnTheScreen();
+});
+
 it('검색어를 서버에 보내고, 서버가 준 순서대로 보여 준다', async () => {
   searchResults = { 티: ['tving', 'chatgpt', 'spotify'] };
   const user = await renderSelect();

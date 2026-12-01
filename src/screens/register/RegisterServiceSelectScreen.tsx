@@ -1,5 +1,5 @@
 import { router, useNavigation } from 'expo-router';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { CloseIcon } from '@/assets/icons';
@@ -13,9 +13,45 @@ import { ToastOutlet } from '@/components/common/ToastProvider';
 import { TopBar } from '@/components/common/TopBar';
 import { AddServiceRow } from '@/components/register/AddServiceRow';
 import { FadeScrollView } from '@/components/register/FadeScrollView';
-import { serviceLogo } from '@/constants/services';
+import { type Service, serviceLogo } from '@/constants/services';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { getFoundServiceIds, useRegisterDraft, useRegisterStep } from '@/hooks/useRegisterDraft';
 import { useServices } from '@/hooks/useServices';
+
+const SEARCH_DEBOUNCE_MS = 200;
+
+interface ServiceRowProps {
+  service: Service;
+  checked: boolean;
+  locked: boolean;
+  onToggle: (id: string) => void;
+}
+
+// 서비스 한 줄. .map 안 요소는 React Compiler가 메모하지 못해 memo로 바뀐 줄만 다시 그림
+// 행 어디를 눌러도 체크. 접근성 역할은 안쪽 체크박스가 맡아서 행은 터치 영역만 (두 번 읽히지 않게)
+const ServiceRow = memo(function ServiceRow({
+  service: s,
+  checked,
+  locked,
+  onToggle,
+}: ServiceRowProps) {
+  return (
+    <Pressable accessible={false} disabled={locked} onPress={() => onToggle(s.id)}>
+      <ListItem
+        title={s.name}
+        subtitle={s.category}
+        showSubtitle
+        logo={serviceLogo(s.logoUrl)}
+        showLogo
+        showCheckBox
+        checked={checked || locked}
+        onCheckedChange={() => onToggle(s.id)}
+        checkBoxTestID={`register-service-${s.id}`}
+        checkBoxLocked={locked}
+      />
+    </Pressable>
+  );
+});
 
 interface RegisterServiceSelectScreenProps {
   // 불러온 구독 확인(A-09)의 구독 추가하기로 왔는지
@@ -43,17 +79,20 @@ export const RegisterServiceSelectScreen = ({ more }: RegisterServiceSelectScree
 
   // 구독 추가하기로 왔으면 선택 완료 때만 저장소에 반영. 뒤로가기·스와이프는 취소라 원래 목록 유지 (QA)
   // 처음 고를 땐 불러오기 팝업으로 이어서 등록할 수 있게 바로 저장소에 둠
+  // 누른 순간의 선택 목록으로 계산 (렌더 때 값에 기대지 않아 선택이 바뀌어도 같은 함수 → 목록 줄 memo가 동작)
   const toggle = (id: string) => {
-    const next = selectedIds.includes(id)
-      ? selectedIds.filter((v) => v !== id)
-      : [...selectedIds, id];
-    if (more || adding()) setPicked(next);
-    else setSelectedIds(next);
+    const flip = (ids: string[]) => (ids.includes(id) ? ids.filter((v) => v !== id) : [...ids, id]);
+    if (more || adding()) setPicked((p) => flip(p ?? useRegisterDraft.getState().selectedIds));
+    else setSelectedIds(flip(useRegisterDraft.getState().selectedIds));
   };
   const keyword = query.trim();
+  // 입력이 멈춘 뒤에만 검색 (글자마다 요청하지 않게). 목록·제목은 검색한 값 기준
+  const debounced = useDebouncedValue(keyword, SEARCH_DEBOUNCE_MS);
+  // 다 지우면 기다리지 않고 바로 전체 목록 (이미 받아 둔 데이터라 요청 없음)
+  const searched = keyword ? debounced : '';
   // 전체 목록(칩 이름 찾기용)과 검색 결과. 검색·순서·지금 구독 중인 서비스 제외는 서버가 정함 (명세·백엔드 확인)
   const all = useServices();
-  const search = useServices(keyword);
+  const search = useServices(searched);
   const results = search.data ?? [];
   // 칩은 선택한 순서대로
   const selected = selectedIds.flatMap((id) => (all.data ?? []).filter((s) => s.id === id));
@@ -111,7 +150,7 @@ export const RegisterServiceSelectScreen = ({ more }: RegisterServiceSelectScree
         </View>
         <View className="flex-1 gap-inline-xs">
           <Text className="text-text-primary text-body3-semibold">
-            {keyword ? '검색 결과' : '전체'}
+            {searched ? '검색 결과' : '전체'}
           </Text>
           {!search.data && (
             <QueryState isError={search.isError} onRetry={() => void search.refetch()} />
@@ -123,26 +162,13 @@ export const RegisterServiceSelectScreen = ({ more }: RegisterServiceSelectScree
             keyboardShouldPersistTaps="handled"
           >
             {results.map((s) => (
-              // 행 어디를 눌러도 체크. 접근성 역할은 안쪽 체크박스가 맡아서 행은 터치 영역만 (두 번 읽히지 않게)
-              <Pressable
+              <ServiceRow
                 key={s.id}
-                accessible={false}
-                disabled={lockedIds.includes(s.id)}
-                onPress={() => toggle(s.id)}
-              >
-                <ListItem
-                  title={s.name}
-                  subtitle={s.category}
-                  showSubtitle
-                  logo={serviceLogo(s.logoUrl)}
-                  showLogo
-                  showCheckBox
-                  checked={selectedIds.includes(s.id) || lockedIds.includes(s.id)}
-                  onCheckedChange={() => toggle(s.id)}
-                  checkBoxTestID={`register-service-${s.id}`}
-                  checkBoxLocked={lockedIds.includes(s.id)}
-                />
-              </Pressable>
+                service={s}
+                checked={selectedIds.includes(s.id)}
+                locked={lockedIds.includes(s.id)}
+                onToggle={toggle}
+              />
             ))}
             {!!keyword && (
               <AddServiceRow
