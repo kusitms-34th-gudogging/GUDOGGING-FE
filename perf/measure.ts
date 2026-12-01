@@ -5,6 +5,25 @@ import { perfState } from './setup';
 // 응답·타이머로 이어지는 렌더까지 끝나게 (애니메이션 반복 타이머가 있어 runAll 대신 시간만큼)
 export const settle = () => act(() => jest.advanceTimersByTimeAsync(1000));
 
+// 동작 1회 동안 나간 API 요청을 경로(쿼리 문자열 포함)별로 셈. fetch는 시나리오에서 jest.spyOn으로 mock해 둠
+export const measureRequests = async (id: string, action: () => Promise<unknown>) => {
+  await settle();
+  const fetchMock = jest.mocked(globalThis.fetch);
+  const start = fetchMock.mock.calls.length;
+  await action();
+  await settle();
+  const counts = new Map<string, number>();
+  for (const [input, init] of fetchMock.mock.calls.slice(start)) {
+    const url = new URL(String(input));
+    const key = `${init?.method ?? 'GET'} ${url.pathname}${url.search}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const total = [...counts.values()].reduce((a, b) => a + b, 0);
+  const rows = [...counts].map(([key, n]) => `  ${String(n).padStart(2)}회  ${key}`);
+  process.stdout.write(`\n[${id}] 요청 ${total}회\n${rows.join('\n')}\n`);
+  return counts;
+};
+
 // 동작 1회 동안의 커밋 수와 컴포넌트별 렌더 횟수·이유를 출력
 export const measure = async (id: string, action: () => Promise<unknown>) => {
   await settle();
