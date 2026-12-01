@@ -9,7 +9,7 @@ tokens/            # 디자인 토큰 (루트). default-token.json 원본, tailw
 mocks/             # E2E용 로컬 목서버 (pnpm mock). 앱 번들에 안 들어감
 src/
 ├─ app/            # 라우트 전용. screens 컴포넌트를 반환하는 얇은 껍데기
-│  ├─ api/         # +api 파일(서버 API 라우트)
+│  ├─ api/         # +api 파일(서버 API 라우트). 지금 없음, 서버 API를 만들 때 생성
 │  └─ _layout.tsx  # 루트 레이아웃 (global.css, nativewindInterop import, Provider 감싸기)
 ├─ screens/        # 화면 본체. {도메인}/XxxScreen.tsx만
 ├─ components/
@@ -19,7 +19,7 @@ src/
 ├─ constants/      # 상수, 테마 값
 ├─ lib/            # 외부 라이브러리 설정·인스턴스 (nativewindInterop, request, queryClient). 부수효과 있는 코드
 ├─ utils/          # 순수 유틸 함수 (cn)
-├─ server/         # API 라우트에서만 쓰는 코드 (auth, db)
+├─ server/         # API 라우트에서만 쓰는 코드 (auth, db). 지금 없음, api/와 함께 생성
 └─ assets/
    ├─ fonts/       # Pretendard (app.json expo-font 플러그인으로 임베드)
    ├─ animations/  # Lottie JSON (snake_case.json)
