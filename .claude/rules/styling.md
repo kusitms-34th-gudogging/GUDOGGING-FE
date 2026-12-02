@@ -2,11 +2,11 @@
 paths:
   - 'src/app/**/*.tsx'
   - 'src/components/*/*.tsx'
-  - 'src/components/*/*/index.tsx'
+  - 'src/components/*/[a-z]*/*.tsx'
   - 'src/screens/*/*.tsx'
 ---
 
-<!-- paths: __tests__/ 제외하려고 깊이를 고정 (paths는 제외 패턴이 없음, 목록 안 주석은 OMC 파서가 목록을 끊음) -->
+<!-- paths: __tests__/ 제외하려고 깊이를 고정하고 폴더형 컴포넌트는 소문자 시작 폴더만 잡음 (paths는 제외 패턴이 없음, 목록 안 주석은 OMC 파서가 목록을 끊음) -->
 
 # 스타일링 규칙 (NativeWind v4)
 
