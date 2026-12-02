@@ -1,6 +1,7 @@
 import { act, userEvent } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
+import { Linking } from 'react-native';
 
 import { apiError, createQueryWrapper, mockApi } from '@/lib/testing';
 import { CheckupResultScreen } from '@/screens/checkup/CheckupResultScreen';
@@ -23,6 +24,7 @@ const bundle = {
   monthlySaving: 5100,
   savingRate: 20,
   monthlyPrice: 19900,
+  purchaseUrl: 'https://shop.example.com/ott',
 };
 const result = (over: object = {}) => ({
   checkupId: 'c1',
@@ -96,6 +98,29 @@ describe('CheckupResultScreen', () => {
     expect(screen.getByText('월 19,900원에 이용')).toBeOnTheScreen();
     // 추천 개수는 보여 주지 않음
     expect(screen.queryByText(/추천 \d+개/)).not.toBeOnTheScreen();
+  });
+
+  it('추천 카드를 누르면 구매 페이지를 열고, 링크가 없으면 눌리지 않는다', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue();
+    const user = await renderResult({
+      'GET /api/v1/checkups/c1': result({
+        bundles: [bundle, { ...bundle, name: '카드 할인', purchaseUrl: null }],
+      }),
+    });
+
+    await user.press(screen.getByRole('button', { name: '통신사 OTT 번들' }));
+    expect(openURL).toHaveBeenCalledWith('https://shop.example.com/ott');
+
+    expect(screen.getByRole('button', { name: '카드 할인' })).toBeDisabled();
+  });
+
+  it('구매 페이지를 열지 못하면 안내 토스트를 띄운다', async () => {
+    jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('cannot open'));
+    const user = await renderResult();
+
+    await user.press(screen.getByRole('button', { name: '통신사 OTT 번들' }));
+
+    expect(await screen.findByText('페이지를 열지 못했어요')).toBeOnTheScreen();
   });
 
   it('빈 태그는 그리지 않는다', async () => {

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect } from 'react';
-import { Image, ScrollView, View } from 'react-native';
+import { Image, Linking, ScrollView, View } from 'react-native';
 
 import { RecommendCard } from '@/components/checkup/RecommendCard';
 import { UsageBreath } from '@/components/checkup/UsageBreath';
@@ -14,6 +14,7 @@ import { TopBar } from '@/components/common/TopBar';
 import { serviceLogo } from '@/constants/services';
 import { useCheckupResult } from '@/hooks/useCheckups';
 import { useDecideCheckup } from '@/hooks/useDecideCheckup';
+import { useToast } from '@/hooks/useToast';
 import { recommendationOf, track } from '@/lib/analytics';
 import { formatWon } from '@/utils/formatPayment';
 
@@ -25,6 +26,7 @@ interface CheckupResultScreenProps {
 export const CheckupResultScreen = ({ checkupId }: CheckupResultScreenProps) => {
   const { data, isError, refetch } = useCheckupResult(checkupId);
   const decide = useDecideCheckup(checkupId);
+  const { show } = useToast();
   const serviceName = data?.subscription.name;
   const category = data?.subscription.category;
   const score = data?.usage;
@@ -128,9 +130,23 @@ export const CheckupResultScreen = ({ checkupId }: CheckupResultScreenProps) => 
                 className="-mx-screen-x"
                 contentContainerClassName="gap-stack-sm px-screen-x"
               >
-                {recommendations.map((r) => (
-                  <RecommendCard key={r.id} recommendation={r} />
-                ))}
+                {recommendations.map((r) => {
+                  const { url } = r;
+                  return (
+                    <RecommendCard
+                      key={r.id}
+                      recommendation={r}
+                      onPress={
+                        url
+                          ? () =>
+                              Linking.openURL(url).catch(() =>
+                                show({ type: 'error', message: '페이지를 열지 못했어요' }),
+                              )
+                          : undefined
+                      }
+                    />
+                  );
+                })}
               </ScrollView>
             </View>
           )}

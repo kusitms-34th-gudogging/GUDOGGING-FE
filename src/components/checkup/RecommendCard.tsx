@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import { Badge } from '@/components/common/Badge';
@@ -8,11 +8,14 @@ import { formatWon } from '@/utils/formatPayment';
 
 interface RecommendCardProps {
   recommendation: CheckupRecommendation;
+  // 구매 링크가 없으면 안 넘김 → 안 눌림
+  onPress?: () => void;
 }
 
 // K-80 "같은 {서비스명}, 더 싸게" 가로 스크롤 카드
 export const RecommendCard = ({
   recommendation: { title, subtitle, tags, priceType, saving, rate, price },
+  onPress,
 }: RecommendCardProps) => {
   // 절감 막대 비율은 서버가 줌. 데이터마다 달라 클래스 대신 여기서 줌
   const fillStyle = useAnimatedStyle(() => ({
@@ -20,7 +23,13 @@ export const RecommendCard = ({
   }));
 
   return (
-    <View className="w-[252px] gap-stack-xs rounded-card border-[0.5px] border-border-subtle bg-bg-default p-inset-md">
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      disabled={!onPress}
+      onPress={onPress}
+      className="w-[252px] gap-stack-xs rounded-card border-[0.5px] border-border-subtle bg-bg-default p-inset-md"
+    >
       <View className="gap-stack-md">
         <View>
           <Text numberOfLines={1} className="text-text-primary text-body1-bold">
@@ -65,6 +74,6 @@ export const RecommendCard = ({
           </Text>
         )}
       </View>
-    </View>
+    </Pressable>
   );
 };
