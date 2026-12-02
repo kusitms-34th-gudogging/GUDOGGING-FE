@@ -1,5 +1,6 @@
 import { userEvent } from '@testing-library/react-native';
-import { renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { router } from 'expo-router';
+import { act, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { apiError, createQueryWrapper, mockApi } from '@/lib/testing';
 import { HomeNotificationScreen } from '@/screens/home/HomeNotificationScreen';
@@ -131,6 +132,31 @@ describe('HomeNotificationScreen', () => {
     await user.press(await screen.findByRole('button', { name: /^n1/ }));
 
     await waitFor(() => expect(screen).toHavePathname('/checkup/netflix'));
+  });
+
+  it('점검 알림을 누르고 응답 전에 화면을 떠나면 조회가 끝나도 이동하지 않는다', async () => {
+    let respond = (_: Response) => {};
+    const user = await renderList(
+      listOf([note({ notificationId: 'n1', type: 'CHECK_REMINDER', subscriptionId: 'netflix' })]),
+    );
+    await screen.findByRole('button', { name: /^n1/ });
+    const list = jest.mocked(globalThis.fetch).getMockImplementation()!;
+    // 상세 조회만 응답을 붙잡아 둠
+    jest
+      .mocked(globalThis.fetch)
+      .mockImplementation((input, init) =>
+        String(input).includes('/subscriptions/')
+          ? new Promise((resolve) => (respond = resolve))
+          : list(input, init),
+      );
+
+    await user.press(screen.getByRole('button', { name: /^n1/ }));
+    await act(() => router.push('/manage/detail/other'));
+    await act(async () =>
+      respond(new Response(JSON.stringify({ code: 200, data: detailOf(true) }))),
+    );
+
+    expect(screen).toHavePathname('/manage/detail/other');
   });
 
   it('이미 읽은 알림은 다시 읽음 처리하지 않는다', async () => {
