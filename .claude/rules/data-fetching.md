@@ -13,10 +13,7 @@ paths:
 
 ```txt
 src/
-├─ app/_layout.tsx          # QueryClientProvider 감싸기 + useAppStateFocus() 호출만
-├─ lib/                     # 외부 라이브러리 설정·인스턴스 (부수효과 있음, utils와 구분)
-│  ├─ request.ts            # fetch 래퍼 + ApiError (모든 요청이 여기를 거침)
-│  └─ queryClient.ts        # QueryClient 인스턴스 + 기본 옵션 (앱에 하나)
+├─ lib/request.ts           # fetch 래퍼 (모든 요청이 여기를 거침)
 ├─ hooks/
 │  ├─ useAppStateFocus.ts   # focusManager ↔ AppState 연결
 │  ├─ useSubscriptions.ts   # 조회: subscriptionKeys + useSubscriptions / useSubscription

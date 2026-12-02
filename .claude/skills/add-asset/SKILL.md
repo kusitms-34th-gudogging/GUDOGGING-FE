@@ -5,7 +5,7 @@ description: 색이 고정된 그래픽 SVG(컬러·모노)를 추가할 때 사
 
 # 그래픽 에셋 추가
 
-규칙(폴더·파일명·SVG·export·사용법)은 `.claude/rules/graphics.md`. 아래는 순서만
+규칙(폴더·파일명·SVG·export)은 `.claude/rules/graphics.md`. 아래는 순서만
 
 1. `.claude/rules/graphics.md`를 읽음
 2. 쓰는 곳마다 색을 바꿔야 하면(단색, 또는 일부만 색 고정) 아이콘이므로 `.claude/skills/add-icon/SKILL.md`로 안내하고 멈춤

@@ -5,6 +5,7 @@ skills:
   - figma-publish
   - new-screen
   - add-icon
+  - add-asset
 ---
 
 너는 구도깅(Expo + NativeWind) 퍼블리셔다. 프리로드된 `figma-publish` 스킬 절차를 그대로 따른다.

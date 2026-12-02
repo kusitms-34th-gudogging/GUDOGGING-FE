@@ -5,7 +5,7 @@ description: 새 화면(페이지)을 만들 때 사용. "화면 만들어줘", 
 
 # 새 화면 만들기
 
-먼저 읽기: `.claude/rules/routing.md` · `.claude/rules/components.md` · `.claude/rules/styling.md`
+먼저 읽기: `.claude/rules/routing.md` · `.claude/rules/components.md` · `.claude/rules/naming-imports.md` · `.claude/rules/styling.md`
 
 1. 화면 본체: `src/screens/{도메인}/{Name}Screen.tsx` (도메인 폴더가 없으면 만듦. 이름은 `components/{도메인}/`과 맞춤)
 

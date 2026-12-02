@@ -1,7 +1,12 @@
 ---
 paths:
-  - 'src/**/*.tsx'
+  - 'src/app/**/*.tsx'
+  - 'src/components/*/*.tsx'
+  - 'src/components/*/[a-z]*/*.tsx'
+  - 'src/screens/*/*.tsx'
 ---
+
+<!-- paths: __tests__/ 제외하려고 깊이를 고정하고 폴더형 컴포넌트는 소문자 시작 폴더만 잡음 (paths는 제외 패턴이 없음, 목록 안 주석은 OMC 파서가 목록을 끊음) -->
 
 # 스타일링 규칙 (NativeWind v4)
 
@@ -47,3 +52,5 @@ paths:
 - 누름·선택·disabled·포커스에 따라 색이나 위치가 바뀌는 요소를 만들거나 고칠 때 → `.claude/docs/styling/transition.md`
 - variant(Figma `Type`·`Size` 등)가 있는 컴포넌트를 만들거나 고칠 때 → `.claude/docs/styling/cva.md`
 - Figma 변수를 클래스로 옮길 때 → `.claude/docs/styling/token-classes.md`
+- 화면 최상위 레이아웃이나 하단 CTA·바텀시트처럼 화면 맨 아래 붙는 요소를 만들 때 → `.claude/docs/styling/safe-area.md`
+- 아이콘·그래픽 에셋(`AssetTile` 포함)을 화면에 넣을 때 → `.claude/docs/components/asset-usage.md`

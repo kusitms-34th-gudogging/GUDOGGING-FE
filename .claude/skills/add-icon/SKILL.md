@@ -5,7 +5,7 @@ description: SVG 아이콘을 추가할 때 사용. "아이콘 추가해줘" 요
 
 # 아이콘 추가
 
-규칙(파일명·색·선 굵기·사용법)은 `.claude/rules/icons.md`. 아래는 순서만
+규칙(파일명·색·선 굵기)은 `.claude/rules/icons.md`. 아래는 순서만
 
 1. `.claude/rules/icons.md`를 읽음
 2. 단색 SVG인지 확인. 규칙의 예외(일부만 색 고정)가 아닌데 여러 색이면 아이콘이 아니므로 `.claude/skills/add-asset/SKILL.md`로 안내하고 멈춤

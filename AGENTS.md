@@ -17,7 +17,6 @@
 ## 명령어
 
 - 패키지 추가 `pnpm expo install <pkg>` (`pnpm add` 금지. 예외: Expo가 버전을 관리하지 않는데 이미 쓰는 버전에 맞춰야 하는 패키지는 `pnpm add <pkg>@^<버전>`, 예: Babel 7 플러그인) · 버전 맞춤 `pnpm expo install --fix`
-- `pnpm start -c` (SVG 추가 후 캐시 초기화) · 토큰 재생성 `pnpm tokens:build`
 - 네이티브 모듈·Pretendard는 Expo Go에서 안 보임 → 개발 빌드 `npx expo run:ios`
 - 의존성·설정 진단 `npx expo-doctor` · 클라우드 빌드·제출·OTA는 EAS (`npx eas-cli@latest build|submit|update`, `https://docs.expo.dev/eas/index.md`)
 - 라우팅은 Expo Router (`https://docs.expo.dev/router/introduction.md`)
