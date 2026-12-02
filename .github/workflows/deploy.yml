@@ -1,12 +1,13 @@
 name: Deploy iOS
 
 # PR: 머지하면 iOS 빌드가 도는지 댓글로 미리 알림
-# dev push: 네이티브가 그대로면 OTA, 바뀌었으면 EAS 빌드 후 TestFlight 제출
+# push: 네이티브가 그대로면 OTA, 바뀌었으면 EAS 빌드 후 TestFlight 제출
+# dev → staging 프로필·채널 (테스터), main → production 프로필·채널 (App Store 출시본)
 on:
   pull_request:
-    branches: [dev]
+    branches: [dev, main]
   push:
-    branches: [dev]
+    branches: [dev, main]
 
 concurrency:
   group: deploy-ios-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
@@ -21,7 +22,13 @@ env:
   EXPO_ACCOUNT: kusitms-34th-gudogging
   # 무료 iOS 빌드 15회 중 비상용 3회는 남겨 둠
   BUILD_LIMIT: 12
-  BUILD_COMMAND: npx eas-cli@latest build -p ios --profile production --auto-submit
+  # PR은 대상 브랜치, push는 그 브랜치. 프로필 이름 = 채널 이름 (eas.json)
+  BRANCH: ${{ github.base_ref || github.ref_name }}
+  PROFILE: ${{ (github.base_ref || github.ref_name) == 'main' && 'production' || 'staging' }}
+  # 프로필의 EAS 환경 변수 세트 (eas.json environment). staging → preview(개발 서버), production → production(운영 서버)
+  EAS_ENV: ${{ (github.base_ref || github.ref_name) == 'main' && 'production' || 'preview' }}
+  # 제출 설정(ascAppId)은 같은 앱이라 production 하나를 같이 씀
+  BUILD_COMMAND: npx eas-cli@latest build -p ios --profile ${{ (github.base_ref || github.ref_name) == 'main' && 'production' || 'staging' }} --auto-submit-with-profile production
 
 jobs:
   deploy:
@@ -47,9 +54,9 @@ jobs:
         # pipefail + jq -e: EAS 조회가 실패하면 '빌드 없음'으로 넘어가 빌드를 낭비하지 않고 멈춤
         shell: bash
         run: |
-          HASH=$(npx eas-cli@latest fingerprint:generate -p ios -e production --json --non-interactive | jq -er .hash)
-          # production 빌드만 셈 (preview 빌드는 production 채널 OTA를 받지 않음)
-          LIST=$(npx eas-cli@latest build:list -p ios --build-profile production --fingerprint-hash "$HASH" --limit 20 --json --non-interactive)
+          HASH=$(npx eas-cli@latest fingerprint:generate -p ios --build-profile "$PROFILE" --json --non-interactive | jq -er .hash)
+          # 이 브랜치 프로필 빌드만 셈 (다른 프로필 빌드는 이 채널 OTA를 받지 않음)
+          LIST=$(npx eas-cli@latest build:list -p ios --build-profile "$PROFILE" --fingerprint-hash "$HASH" --limit 20 --json --non-interactive)
           BUILDS=$(echo "$LIST" | jq -e '[.[] | select(.status | ascii_downcase | IN("new","in_queue","in_progress","finished"))] | length')
           {
             echo "hash=$HASH"
@@ -87,14 +94,14 @@ jobs:
           ✅ 네이티브 변경이 없어 머지하면 OTA로 자동 반영돼요. (빌드 안 함)"
           elif [ "$CAN_BUILD" = "true" ]; then
             BODY="$MARKER
-          📦 **이 PR은 네이티브 변경이 있어 머지하면 iOS 빌드가 1회 자동으로 돌아요.** (빌드 후 TestFlight 제출)
+          📦 **이 PR은 네이티브 변경이 있어 머지하면 iOS \`$PROFILE\` 빌드가 1회 자동으로 돌아요.** (빌드 후 TestFlight 제출)
           이번 달 EAS iOS 빌드 사용량: $USED / $LIMIT (자동 빌드는 ${BUILD_LIMIT}회까지)
           급하지 않은 네이티브 변경(패키지 patch 업데이트 등)이면 다른 네이티브 변경과 모아서 머지하면 빌드를 아낄 수 있어요."
           else
             BODY="$MARKER
           ⚠️ **이 PR은 네이티브 변경이 있지만 이번 달 자동 빌드 한도에 닿았어요.**
           이번 달 EAS iOS 빌드 사용량: $USED / $LIMIT (자동 빌드는 ${BUILD_LIMIT}회까지)
-          머지해도 빌드·OTA가 돌지 않아요. 꼭 필요하면 머지 후 \`dev\`에서 직접 실행해 주세요.
+          머지해도 빌드·OTA가 돌지 않아요. 꼭 필요하면 머지 후 \`$BRANCH\`에서 직접 실행해 주세요.
           \`\`\`
           $BUILD_COMMAND
           \`\`\`"
@@ -131,7 +138,7 @@ jobs:
           TITLE=$(printf '%s\n' "$MESSAGE" | sed '/^[[:space:]]*$/d' | tail -1)
           BUILD=$(jq -c '.[0] // {}' build.json 2>/dev/null || true)
           if [ -z "$BUILD" ] || [ "$BUILD" = '{}' ]; then
-            BUILD=$(npx eas-cli@latest build:list -p ios --build-profile production --fingerprint-hash "$HASH" --limit 1 --json --non-interactive 2>/dev/null | jq -c '.[0] // {}' 2>/dev/null || true)
+            BUILD=$(npx eas-cli@latest build:list -p ios --build-profile "$PROFILE" --fingerprint-hash "$HASH" --limit 1 --json --non-interactive 2>/dev/null | jq -c '.[0] // {}' 2>/dev/null || true)
           fi
           [ -n "$BUILD" ] || BUILD='{}'
           # --json 출력은 빌드를 예약할 때 값이라 status가 NEW로 남음 → 끝난 뒤 상태로 다시 조회 (build:view는 --non-interactive 없음)
@@ -182,9 +189,9 @@ jobs:
         env:
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
-          # 예전 실행을 Re-run하면 옛 코드로 최신 OTA를 덮어쓰므로 dev 최신 커밋일 때만 게시
-          if [ "$(git ls-remote origin refs/heads/dev | cut -f1)" != "$GITHUB_SHA" ]; then
-            echo "::warning::dev 최신 커밋이 아니라 OTA를 건너뜀"
+          # 예전 실행을 Re-run하면 옛 코드로 최신 OTA를 덮어쓰므로 브랜치 최신 커밋일 때만 게시
+          if [ "$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)" != "$GITHUB_SHA" ]; then
+            echo "::warning::$BRANCH 최신 커밋이 아니라 OTA를 건너뜀"
             exit 0
           fi
-          npx eas-cli@latest update --channel production --platform ios --environment production --message "$MESSAGE" --non-interactive
+          npx eas-cli@latest update --channel "$PROFILE" --platform ios --environment "$EAS_ENV" --message "$MESSAGE" --non-interactive
