@@ -145,4 +145,6 @@ export interface CheckupRecommendation {
   rate: number | null;
   // 상품 월 가격 (FIXED '월 N원에 이용', BENEFIT '요금제 월 N원'). MAX면 null
   price: number | null;
+  // 카드를 누르면 열 구매 페이지. 없으면 null (안 눌림)
+  url: string | null;
 }

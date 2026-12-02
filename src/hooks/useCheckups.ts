@@ -47,6 +47,7 @@ interface CheckupResultResponse {
     monthlySaving: number | null;
     savingRate: number | null;
     monthlyPrice: number | null;
+    purchaseUrl: string | null;
   }[];
   categorySpending: {
     category: ApiCategory;
@@ -136,6 +137,7 @@ export const useCheckupResult = (checkupId: string) =>
                 saving: b.monthlySaving,
                 rate: b.savingRate,
                 price: b.monthlyPrice,
+                url: b.purchaseUrl,
               },
             ],
       ),
