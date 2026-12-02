@@ -7,7 +7,7 @@
     "staging": {
       "autoIncrement": true,
       "channel": "staging",
-      "environment": "production"
+      "environment": "preview"
     },
     "production": {
       "autoIncrement": true,

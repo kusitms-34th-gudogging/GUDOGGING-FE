@@ -2,14 +2,16 @@
 
 앱은 `request()`로 `EXPO_PUBLIC_API_URL`에 요청함. 주소만 바꾸면 서버가 바뀜
 
-| 쓰는 곳                     | 주소                             | 설정                                                                          |
-| --------------------------- | -------------------------------- | ----------------------------------------------------------------------------- |
-| 로컬 개발 (시뮬레이터·기기) | `https://dev-api.gudogging.com`  | `.env.example`을 `.env.local`로 복사하고 `EXPO_PUBLIC_API_URL`에 이 주소 입력 |
-| TestFlight (EAS 빌드·OTA)   | `https://dev-api.gudogging.com`  | EAS 환경변수 production                                                       |
-| E2E (Maestro)               | `http://localhost:9090` (목서버) | `.claude/docs/testing/e2e-run.md`                                             |
+| 쓰는 곳                        | 서버                      | 설정                                                                                             |
+| ------------------------------ | ------------------------- | ------------------------------------------------------------------------------------------------ |
+| 로컬 개발 (시뮬레이터·기기)    | 개발 서버                 | `.env.example`을 `.env.local`로 복사하고 `EXPO_PUBLIC_API_URL`에 개발 서버 주소 입력 (팀에 문의) |
+| TestFlight (`dev`, staging)    | 개발 서버                 | EAS 환경변수 preview                                                                             |
+| App Store (`main`, production) | 운영 서버                 | EAS 환경변수 production                                                                          |
+| E2E (Maestro)                  | 목서버 (`localhost:9090`) | `.claude/docs/testing/e2e-run.md`                                                                |
 
+- 서버 주소는 공개 레포라 문서에 적지 않음. 현재 값은 `npx eas-cli@latest env:list --environment <preview|production>`
 - 환경변수를 바꾼 뒤엔 `pnpm start -c` (캐시 초기화)
-- EAS 값 바꾸기: `npx eas-cli@latest env:update production --variable-name EXPO_PUBLIC_API_URL --value <주소>`. 다음 OTA·빌드부터 반영
+- EAS 값 바꾸기: `npx eas-cli@latest env:update <preview|production> --variable-name EXPO_PUBLIC_API_URL --value <주소>`. 다음 OTA·빌드부터 반영
 
 ## E2E 목서버 (`mocks/`)
 

@@ -9,6 +9,7 @@
 | `dev`  | `staging`             | 내부 테스터 (TestFlight `Team (Expo)`)     |
 | `main` | `production`          | 실사용자 (App Store) + 출시 전 최종 확인용 |
 
+- 서버: staging은 EAS 환경 `preview`(개발 서버), production은 EAS 환경 `production`(운영 서버) → `.claude/docs/api-mocking.md`
 - 기능 PR은 `dev`로. 출시할 때만 `dev` → `main` 릴리스 PR. `main`에 직접 커밋하지 않음 (핫픽스도 `dev`를 거침)
 - 두 프로필 빌드 모두 같은 앱으로 TestFlight에 올라감. 실사용자에게 가는 건 App Store Connect "배포" 탭에서 골라 심사 제출한 빌드뿐
 - TestFlight 앱과 App Store 앱은 번들 ID가 같아 한 기기에 하나만 설치됨 (나중에 설치한 쪽이 덮어씀)
@@ -34,7 +35,7 @@
 1. `dev`(staging 빌드)에서 QA
 2. 두 번째 출시부터는 `app.json` `version`을 올리는 PR을 `dev`에 머지 (예: 1.0.0 → 1.0.1. 빌드 번호는 `autoIncrement`가 올림). `app.json` 변경이라 빌드 1회
 3. `dev` → `main` 릴리스 PR 머지 → production 빌드(네이티브가 바뀌었을 때) 또는 production OTA
-4. 필요하면 테스터가 TestFlight에서 그 production 빌드를 설치해 최종 확인
+4. 테스터가 TestFlight에서 그 production 빌드를 설치해 운영 서버로 최종 확인 (로그인·등록·점검·푸시·탈퇴). 첫 출시와 네이티브가 바뀐 출시는 꼭
 5. App Store Connect "배포" 탭에서 그 production 빌드를 골라 심사 제출·출시
 
 - staging 빌드는 심사에 내지 않음 (`main` OTA를 못 받음)
@@ -64,7 +65,7 @@ npx eas-cli@latest submit -p ios --id <빌드ID>             # 빌드는 됐는�
 
 ## 빌드에서만 생기는 문제
 
-- `EXPO_PUBLIC_*`는 `.env.local`이 아니라 EAS 환경 변수(production)에서 들어감. 새 변수는 `npx eas-cli@latest env:create --environment production --name <이름> --value <값> --visibility plaintext`
-- `GoogleService-Info.plist`(Firebase)는 공개 레포라 커밋하지 않음. 로컬은 루트에 두고(gitignore), EAS 빌드는 파일 환경변수 `GOOGLE_SERVICES_PLIST`(`app.config.ts`가 경로를 읽음), CI는 GitHub Secret `GOOGLE_SERVICES_PLIST`(base64)에서 복원. 지문이 파일 내용을 해시하므로 plist를 바꾸면 **둘 다** 갱신 (`npx eas-cli@latest env:create --environment production --name GOOGLE_SERVICES_PLIST --type file --value ./GoogleService-Info.plist --visibility secret` · `base64 -i GoogleService-Info.plist | gh secret set GOOGLE_SERVICES_PLIST`)
+- `EXPO_PUBLIC_*`는 `.env.local`이 아니라 EAS 환경 변수(staging은 preview, production은 production)에서 들어감. 새 변수는 **두 환경 모두** 추가 `npx eas-cli@latest env:create --environment <preview|production> --name <이름> --value <값> --visibility plaintext`
+- `GoogleService-Info.plist`(Firebase)는 공개 레포라 커밋하지 않음. 로컬은 루트에 두고(gitignore), EAS 빌드는 파일 환경변수 `GOOGLE_SERVICES_PLIST`(`app.config.ts`가 경로를 읽음), CI는 GitHub Secret `GOOGLE_SERVICES_PLIST`(base64)에서 복원. 지문이 파일 내용을 해시하므로 plist를 바꾸면 **둘 다** 갱신. EAS는 preview·production 두 환경 모두 (`npx eas-cli@latest env:create --environment <preview|production> --name GOOGLE_SERVICES_PLIST --type file --value ./GoogleService-Info.plist --visibility secret` · `base64 -i GoogleService-Info.plist | gh secret set GOOGLE_SERVICES_PLIST`)
 - `babel.config.js`·babel preset이 문자열로 부르는 패키지는 `package.json`에 직접 있어야 함. pnpm이라 로컬은 우연히 찾아도 EAS의 expo-updates 빌드 단계(`createUpdatesResources.js`)는 못 찾음 (`babel-preset-expo`, `@babel/plugin-transform-react-jsx`가 이 이유로 devDependencies에 있음)
 - 테스터 화면에서 애니메이션이 멈춰 보이면 기기의 "동작 줄이기"(`useReducedMotion`) 확인

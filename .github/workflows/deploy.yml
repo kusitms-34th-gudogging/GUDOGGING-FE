@@ -25,6 +25,8 @@ env:
   # PR은 대상 브랜치, push는 그 브랜치. 프로필 이름 = 채널 이름 (eas.json)
   BRANCH: ${{ github.base_ref || github.ref_name }}
   PROFILE: ${{ (github.base_ref || github.ref_name) == 'main' && 'production' || 'staging' }}
+  # 프로필의 EAS 환경 변수 세트 (eas.json environment). staging → preview(개발 서버), production → production(운영 서버)
+  EAS_ENV: ${{ (github.base_ref || github.ref_name) == 'main' && 'production' || 'preview' }}
   # 제출 설정(ascAppId)은 같은 앱이라 production 하나를 같이 씀
   BUILD_COMMAND: npx eas-cli@latest build -p ios --profile ${{ (github.base_ref || github.ref_name) == 'main' && 'production' || 'staging' }} --auto-submit-with-profile production
 
@@ -52,7 +54,7 @@ jobs:
         # pipefail + jq -e: EAS 조회가 실패하면 '빌드 없음'으로 넘어가 빌드를 낭비하지 않고 멈춤
         shell: bash
         run: |
-          HASH=$(npx eas-cli@latest fingerprint:generate -p ios -e production --json --non-interactive | jq -er .hash)
+          HASH=$(npx eas-cli@latest fingerprint:generate -p ios --build-profile "$PROFILE" --json --non-interactive | jq -er .hash)
           # 이 브랜치 프로필 빌드만 셈 (다른 프로필 빌드는 이 채널 OTA를 받지 않음)
           LIST=$(npx eas-cli@latest build:list -p ios --build-profile "$PROFILE" --fingerprint-hash "$HASH" --limit 20 --json --non-interactive)
           BUILDS=$(echo "$LIST" | jq -e '[.[] | select(.status | ascii_downcase | IN("new","in_queue","in_progress","finished"))] | length')
@@ -192,4 +194,4 @@ jobs:
             echo "::warning::$BRANCH 최신 커밋이 아니라 OTA를 건너뜀"
             exit 0
           fi
-          npx eas-cli@latest update --channel "$PROFILE" --platform ios --environment production --message "$MESSAGE" --non-interactive
+          npx eas-cli@latest update --channel "$PROFILE" --platform ios --environment "$EAS_ENV" --message "$MESSAGE" --non-interactive
