@@ -2,13 +2,13 @@ import { http } from 'msw';
 
 import {
   billingDates,
+  checkedThisCycle,
   daysBetween,
   db,
   latestCheckup,
   monthlyAmount,
   nextBilling,
   type Subscription,
-  toDate,
   today,
   toIso,
 } from '../db.ts';
@@ -36,13 +36,6 @@ export const homeHandlers = [
       .filter((s) => s.status === 'ACTIVE')
       .toSorted(
         (a, b) => nextBilling(a).getTime() - nextBilling(b).getTime() || b.amount - a.amount,
-      );
-    // ponytail: 최근 한 주기 안에 점검 기록이 있으면 완료로 봄, 정확한 결제 주기 판정은 서버
-    const checkedThisCycle = (s: Subscription) =>
-      db.checkups.some(
-        (c) =>
-          c.subscriptionId === s.subscriptionId &&
-          billingDates(s, toDate(c.checkedAt), nextBilling(s)).length <= 1,
       );
     // 활용도 60% 미만이고 '유지하기'를 고르지 않은 구독, 꾸준히 쓰는 구독 제외
     const unused = active.filter((s) => {

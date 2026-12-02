@@ -1,4 +1,6 @@
-import { router } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { router, useNavigation } from 'expo-router';
+import { useRef } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { BellColorAsset } from '@/assets/graphics';
@@ -11,6 +13,7 @@ import { NotificationSkeleton } from '@/components/home/NotificationSkeleton';
 import type { AppNotification } from '@/constants/notification';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useReadNotification } from '@/hooks/useReadNotification';
+import { fetchCycleCheckupId } from '@/hooks/useSubscriptions';
 import { track } from '@/lib/analytics';
 import { formatReceivedAt, groupNotifications, notificationTarget } from '@/utils/notification';
 
@@ -18,6 +21,10 @@ import { formatReceivedAt, groupNotifications, notificationTarget } from '@/util
 export const HomeNotificationScreen = () => {
   const { data: notifications, isError, refetch } = useNotifications();
   const readNotification = useReadNotification();
+  const queryClient = useQueryClient();
+  const navigation = useNavigation();
+  // 마지막으로 누른 점검 알림 번호. 응답 전에 다른 알림을 누르면 이전 조회는 이동하지 않음
+  const lastTap = useRef(0);
   const { today, previous } = groupNotifications(notifications ?? [], new Date());
   const sections = [
     { title: '오늘', items: today, isToday: true },
@@ -27,7 +34,19 @@ export const HomeNotificationScreen = () => {
   const open = (n: AppNotification) => {
     track('push_open', { open_from: 'inbox' });
     if (!n.read) readNotification.mutate(n.id);
-    router.push(notificationTarget(n.kind, n.subscriptionId));
+    const target = notificationTarget(n.kind, n.subscriptionId);
+    if (n.kind !== 'checkup') return router.push(target);
+    const tap = ++lastTap.current;
+    // 응답 전에 화면을 떠났거나 다시 눌렀으면 이동하지 않음
+    const go = (href: typeof target) => {
+      if (tap === lastTap.current && navigation.isFocused()) router.push(href);
+    };
+    // 이번 주기에 이미 점검했으면 결과 화면, 조회 실패하면 원래대로 점검 화면
+    fetchCycleCheckupId(queryClient, n.subscriptionId).then(
+      (checkupId) =>
+        go(checkupId ? `/checkup/${n.subscriptionId}/result?checkupId=${checkupId}` : target),
+      () => go(target),
+    );
   };
 
   return (

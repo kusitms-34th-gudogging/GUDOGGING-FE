@@ -115,6 +115,15 @@ export const findSubscription = (id: string) =>
 export const latestCheckup = (subscriptionId: string) =>
   db.checkups.filter((c) => c.subscriptionId === subscriptionId).at(-1);
 
+// ponytail: 최근 한 주기 안에 점검 기록이 있으면 완료로 봄, 정확한 결제 주기 판정은 서버
+export const checkedThisCycle = (s: Subscription) =>
+  s.status === 'ACTIVE' &&
+  db.checkups.some(
+    (c) =>
+      c.subscriptionId === s.subscriptionId &&
+      billingDates(s, toDate(c.checkedAt), nextBilling(s)).length <= 1,
+  );
+
 // 점검 점수·단계 (명세 "구독 점검 제출" 공식)
 export const scoreCheckup = ({
   USAGE: u,

@@ -3,6 +3,7 @@ import { http } from 'msw';
 import { cancelGuide, DEFAULT_GUIDE } from '../cancelGuides.ts';
 import {
   billingDates,
+  checkedThisCycle,
   type Checkup,
   type CycleUnit,
   daysBetween,
@@ -220,6 +221,7 @@ export const subscriptionHandlers = [
       totalPaidAmount: s.amount * paidCount(s),
       paidCount: paidCount(s),
       dDay: ended ? null : daysBetween(today(), next),
+      checkedThisCycle: checkedThisCycle(s),
       latestCheckup: latest && {
         checkupId: latest.checkupId,
         checkedAt: latest.checkedAt,

@@ -15,6 +15,8 @@ export interface ActiveSubscriptionDetail extends SubscriptionDetailBase {
   status: 'active';
   // 꾸준히 쓰는 구독: 점검 알림 없이 유지
   steady: boolean;
+  // 이번 결제 주기에 점검했으면 그 점검 id → 하단 버튼이 '점검 결과'
+  cycleCheckupId?: string;
   lastCheckup?: {
     period: string;
     result: string;
