@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
@@ -11,6 +12,7 @@ import { NotificationSkeleton } from '@/components/home/NotificationSkeleton';
 import type { AppNotification } from '@/constants/notification';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useReadNotification } from '@/hooks/useReadNotification';
+import { fetchCycleCheckupId } from '@/hooks/useSubscriptions';
 import { track } from '@/lib/analytics';
 import { formatReceivedAt, groupNotifications, notificationTarget } from '@/utils/notification';
 
@@ -18,6 +20,7 @@ import { formatReceivedAt, groupNotifications, notificationTarget } from '@/util
 export const HomeNotificationScreen = () => {
   const { data: notifications, isError, refetch } = useNotifications();
   const readNotification = useReadNotification();
+  const queryClient = useQueryClient();
   const { today, previous } = groupNotifications(notifications ?? [], new Date());
   const sections = [
     { title: '오늘', items: today, isToday: true },
@@ -27,7 +30,16 @@ export const HomeNotificationScreen = () => {
   const open = (n: AppNotification) => {
     track('push_open', { open_from: 'inbox' });
     if (!n.read) readNotification.mutate(n.id);
-    router.push(notificationTarget(n.kind, n.subscriptionId));
+    const target = notificationTarget(n.kind, n.subscriptionId);
+    if (n.kind !== 'checkup') return router.push(target);
+    // 이번 주기에 이미 점검했으면 결과 화면, 조회 실패하면 원래대로 점검 화면
+    fetchCycleCheckupId(queryClient, n.subscriptionId).then(
+      (checkupId) =>
+        router.push(
+          checkupId ? `/checkup/${n.subscriptionId}/result?checkupId=${checkupId}` : target,
+        ),
+      () => router.push(target),
+    );
   };
 
   return (

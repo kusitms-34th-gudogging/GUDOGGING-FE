@@ -237,8 +237,14 @@ export const SubscriptionDetailScreen = ({
           className="flex-1"
         />
         <Button
-          label="구독 점검"
-          onPress={() => router.push(`/checkup/${s.id}?from=detail`)}
+          label={s.cycleCheckupId ? '점검 결과' : '구독 점검'}
+          onPress={() =>
+            router.push(
+              s.cycleCheckupId
+                ? `/checkup/${s.id}/result?checkupId=${s.cycleCheckupId}`
+                : `/checkup/${s.id}?from=detail`,
+            )
+          }
           className="flex-1"
         />
       </View>

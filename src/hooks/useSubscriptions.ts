@@ -1,4 +1,4 @@
-import { keepPreviousData, type QueryClient, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, type QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
 
 import { CHECKUP_CATEGORIES, toCheckupCategory } from '@/constants/checkup';
 import type { SubscriptionDetail } from '@/constants/manage';
@@ -70,8 +70,11 @@ interface SubscriptionDetailResponse {
   yearlyAmount: number;
   canceledAt: string | null;
   totalPaidAmount: number;
+  // 이번 결제 주기에 점검했는지 (구독 종료는 false)
+  checkedThisCycle: boolean;
   latestCheckup:
     | (CheckupAnswers & {
+        checkupId: string;
         checkedAt: string;
         stage: ApiStage;
         score: number;
@@ -157,6 +160,10 @@ const cancelReasonLines = (
   return lines.length > 0 ? lines.join('\n') : undefined;
 };
 
+// 이번 결제 주기에 점검했으면 그 점검 id (결과 화면으로 감)
+const cycleCheckupIdOf = (s: SubscriptionDetailResponse) =>
+  s.checkedThisCycle ? s.latestCheckup?.checkupId : undefined;
+
 const toDetail = (s: SubscriptionDetailResponse): SubscriptionDetail => {
   const base = {
     id: s.subscriptionId,
@@ -199,6 +206,7 @@ const toDetail = (s: SubscriptionDetailResponse): SubscriptionDetail => {
     ...base,
     status: 'active',
     steady: s.isSteady,
+    cycleCheckupId: cycleCheckupIdOf(s),
     lastCheckup: avg
       ? {
           period: periodLabel(avg.periodFrom, avg.periodTo),
@@ -210,16 +218,21 @@ const toDetail = (s: SubscriptionDetailResponse): SubscriptionDetail => {
 };
 
 // id가 없으면 부르지 않음 (재등록이 아닌 구독 정보 입력)
-export const useSubscription = (id?: string) =>
-  useQuery({
-    queryKey: subscriptionKeys.detail(id ?? ''),
-    enabled: !!id,
+const subscriptionDetailQuery = (id: string) =>
+  queryOptions({
+    queryKey: subscriptionKeys.detail(id),
     // 앱 안에서 구독을 바꾸면 invalidateSubscriptionData가 무효화. 그 외엔 5분 동안 다시 들어와도 재요청 안 함
     staleTime: 5 * 60_000,
     queryFn: ({ signal }) =>
       request<SubscriptionDetailResponse>(`/api/v1/subscriptions/${id}`, { signal }),
-    select: toDetail,
   });
+
+export const useSubscription = (id?: string) =>
+  useQuery({ ...subscriptionDetailQuery(id ?? ''), enabled: !!id, select: toDetail });
+
+// 알림 목록은 점검 정보가 없어 상세를 조회해 이번 주기 점검 id를 확인 (상세 화면과 캐시 공유)
+export const fetchCycleCheckupId = (client: QueryClient, id: string) =>
+  client.fetchQuery(subscriptionDetailQuery(id)).then(cycleCheckupIdOf);
 
 // 캘린더 결제 일정 상세 (C-03): 고른 날짜 다음 결제일 + 최근 점검 1건과 메모
 export interface CalendarPaymentDetail extends Pick<
