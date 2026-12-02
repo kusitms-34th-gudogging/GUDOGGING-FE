@@ -33,18 +33,22 @@
 ## 출시 절차
 
 1. `dev`(staging 빌드)에서 QA
-2. 두 번째 출시부터는 `app.json` `version`을 올리는 PR을 `dev`에 머지 (예: 1.0.0 → 1.0.1. 빌드 번호는 `autoIncrement`가 올림). `app.json` 변경이라 빌드 1회
-3. `dev` → `main` 릴리스 PR 머지 → production 빌드(네이티브가 바뀌었을 때) 또는 production OTA
+2. 네이티브 변경이 있는 출시면 `app.json` `version`을 올리는 PR을 `dev`에 머지 (예: 1.0.0 → 1.0.1. 빌드 번호는 `autoIncrement`가 올림). `version`은 지문에 안 들어가 OTA만 나감
+3. `dev` → `main` 릴리스 PR 머지 → 네이티브가 바뀌었으면 production 빌드(2단계 버전이 들어감), 아니면 production OTA로 출시 끝 (스토어 출시 불필요)
 4. 테스터가 TestFlight에서 그 production 빌드를 설치해 운영 서버로 최종 확인 (로그인·등록·점검·푸시·탈퇴). 첫 출시와 네이티브가 바뀐 출시는 꼭
 5. App Store Connect "배포" 탭에서 그 production 빌드를 골라 심사 제출·출시
 
 - staging 빌드는 심사에 내지 않음 (`main` OTA를 못 받음)
+- 운영 서버 주소로 바꾸기 전에 만든 production 빌드(13~23)는 개발 서버 주소가 내장돼 있어 심사에 내지 않음. 주소가 지문에 들어가 있어 그 빌드들은 이후 production OTA도 받지 않고, 주소를 바꾼 뒤 첫 `main` 머지에서 새 production 빌드가 돎
+- 출시된 버전과 같은 `version`으로는 심사에 못 냄 → 네이티브 변경을 `main`에 머지하기 전에 2단계로 버전을 먼저 올림
 - 출시 대기 중에는 `main`에 네이티브 변경을 넣지 않음. 넣으면 출시된 앱이 새 버전 출시 전까지 OTA를 못 받음
 
 ## 네이티브 변경으로 잡히는 것 (빌드 1회 소모)
 
 - 네이티브 모듈 패키지 추가·버전 변경 (patch 포함, `pnpm expo install --fix` 포함). JS 전용·개발용 패키지는 해당 없음
 - `app.json` 변경, 아이콘·스플래시·폰트 파일 변경
+- 그 환경의 EAS 환경 변수 `EXPO_PUBLIC_API_URL` (`fingerprint.config.js`. 빌드 때 내장 번들에 들어가서 바꾸면 OTA가 아니라 새 빌드)
+- `app.json` `version`은 지문에 안 들어감 → 네이티브 변경 없이 스토어 버전만 낼 때는 `main`에서 production 빌드를 직접 실행
 - `package.json`의 `scripts` 변경 → `npx expo prebuild`가 `ios`·`android` 스크립트를 `expo run:*`으로 바꿈. 커밋하지 말고 `scripts` 줄만 되돌림 (`git checkout package.json`은 커밋 안 한 의존성 변경까지 지우니 의존성은 먼저 커밋)
 
 ## 직접 빌드할 때

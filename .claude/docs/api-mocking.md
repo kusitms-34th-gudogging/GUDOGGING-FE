@@ -11,7 +11,7 @@
 
 - 서버 주소는 공개 레포라 문서에 적지 않음. 현재 값은 `npx eas-cli@latest env:list --environment <preview|production>`
 - 환경변수를 바꾼 뒤엔 `pnpm start -c` (캐시 초기화)
-- EAS 값 바꾸기: `npx eas-cli@latest env:update <preview|production> --variable-name EXPO_PUBLIC_API_URL --value <주소>`. 다음 OTA·빌드부터 반영
+- EAS 값 바꾸기: `npx eas-cli@latest env:update <preview|production> --variable-name EXPO_PUBLIC_API_URL --value <주소>`. 주소가 네이티브 지문에 들어가 그 브랜치의 다음 머지 때 새 빌드 (`.claude/docs/deploy.md`)
 
 ## E2E 목서버 (`mocks/`)
 
