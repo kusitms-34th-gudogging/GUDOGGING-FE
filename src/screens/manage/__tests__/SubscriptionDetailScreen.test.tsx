@@ -21,14 +21,19 @@ const netflix: ActiveSubscriptionDetail = {
   steady: false,
 };
 
-const renderDetail = async (confirmCancel = false, routes: Record<string, unknown> = {}) => {
+const renderDetail = async (
+  confirmCancel = false,
+  routes: Record<string, unknown> = {},
+  subscription = netflix,
+) => {
   mockApi(routes);
   await renderRouter(
     {
       index: () => (
-        <SubscriptionDetailScreen subscription={netflix} confirmCancel={confirmCancel} />
+        <SubscriptionDetailScreen subscription={subscription} confirmCancel={confirmCancel} />
       ),
       'checkup/[id]/index': () => null,
+      'checkup/[id]/result': () => null,
       'checkup/[id]/cancel': () => null,
       'register/input': () => null,
       manage: () => null,
@@ -94,6 +99,15 @@ describe('SubscriptionDetailScreen', () => {
 
     await user.press(screen.getByRole('button', { name: '구독 점검' }));
     expect(screen).toHavePathname('/checkup/netflix');
+  });
+
+  it('이번 주기에 점검했으면 점검 결과 버튼으로 그 점검 결과 화면에 간다', async () => {
+    const user = await renderDetail(false, {}, { ...netflix, cycleCheckupId: 'c1' });
+
+    expect(screen.queryByRole('button', { name: '구독 점검' })).not.toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: '점검 결과' }));
+    expect(screen).toHavePathname('/checkup/netflix/result');
+    expect(screen).toHaveSearchParams({ id: 'netflix', checkupId: 'c1' });
   });
 
   it('해지하기는 해지 이유 화면으로 간다', async () => {

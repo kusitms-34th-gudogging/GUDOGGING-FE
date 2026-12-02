@@ -23,6 +23,7 @@ const detail = (over: object) => ({
   canceledAt: null,
   totalPaidAmount: 94800,
   yearlyAmount: 162000,
+  checkedThisCycle: false,
   latestCheckup: null,
   pastCheckupAverage: null,
   ...over,
@@ -87,6 +88,17 @@ describe('useSubscription', () => {
     );
 
     expect(data.lastCheckup).toMatchObject({ period: '11월 결과', result: '유지 추천(92%)' });
+  });
+
+  it.each([
+    [true, 'c1'],
+    [false, undefined],
+  ])('이번 주기 점검 여부가 %s면 점검 결과로 갈 점검 id는 %s', async (checked, id) => {
+    const data = await load(
+      detail({ checkedThisCycle: checked, latestCheckup: { checkupId: 'c1', ...answers } }),
+    );
+
+    expect(data).toMatchObject({ status: 'active', cycleCheckupId: id });
   });
 
   it('구독 종료면 해지일·총 지출과 마지막 점검의 결정, 고른 해지 이유 문구와 직접 입력한 이유를 담는다', async () => {

@@ -1,5 +1,5 @@
 import { userEvent } from '@testing-library/react-native';
-import { renderRouter, screen } from 'expo-router/testing-library';
+import { renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { apiError, createQueryWrapper, mockApi } from '@/lib/testing';
 import { HomeNotificationScreen } from '@/screens/home/HomeNotificationScreen';
@@ -21,6 +21,7 @@ const renderList = async (routes: Record<string, unknown>) => {
     {
       index: () => <HomeNotificationScreen />,
       'checkup/[id]/index': () => null,
+      'checkup/[id]/result': () => null,
       'manage/detail/[id]': () => null,
     },
     { initialUrl: '/', wrapper: createQueryWrapper() },
@@ -29,6 +30,11 @@ const renderList = async (routes: Record<string, unknown>) => {
 };
 const listOf = (notifications: object[]) => ({
   'GET /api/v1/notifications': { notifications },
+});
+// 점검 알림 분기에 쓰는 필드만 (지난 주기에 점검한 기록은 있음)
+const detailOf = (checkedThisCycle: boolean) => ({
+  checkedThisCycle,
+  latestCheckup: { checkupId: 'c1' },
 });
 const patchUrls = () =>
   jest
@@ -90,13 +96,41 @@ describe('HomeNotificationScreen', () => {
     const user = await renderList({
       ...listOf([note({ notificationId: 'n1', type, subscriptionId: 'netflix' })]),
       'PATCH /api/v1/notifications/n1/read': null,
+      'GET /api/v1/subscriptions/netflix': detailOf(false),
     });
 
     await user.press(await screen.findByRole('button', { name: /^n1/ }));
 
-    expect(screen).toHavePathname(path);
+    await waitFor(() => expect(screen).toHavePathname(path));
     expect(screen).toHaveSearchParams(params);
     expect(patchUrls()).toEqual(['https://api.test/api/v1/notifications/n1/read']);
+  });
+
+  it('이번 주기에 이미 점검한 구독의 점검 알림을 누르면 점검 결과 화면으로 간다', async () => {
+    const user = await renderList({
+      ...listOf([
+        note({ notificationId: 'n1', type: 'CHECK_REMINDER', subscriptionId: 'netflix' }),
+      ]),
+      'GET /api/v1/subscriptions/netflix': detailOf(true),
+    });
+
+    await user.press(await screen.findByRole('button', { name: /^n1/ }));
+
+    await waitFor(() => expect(screen).toHavePathname('/checkup/netflix/result'));
+    expect(screen).toHaveSearchParams({ id: 'netflix', checkupId: 'c1' });
+  });
+
+  it('점검 알림에서 구독 상세를 불러오지 못하면 점검 화면으로 간다', async () => {
+    const user = await renderList({
+      ...listOf([
+        note({ notificationId: 'n1', type: 'CHECK_REMINDER', subscriptionId: 'netflix' }),
+      ]),
+      'GET /api/v1/subscriptions/netflix': apiError(500),
+    });
+
+    await user.press(await screen.findByRole('button', { name: /^n1/ }));
+
+    await waitFor(() => expect(screen).toHavePathname('/checkup/netflix'));
   });
 
   it('이미 읽은 알림은 다시 읽음 처리하지 않는다', async () => {
