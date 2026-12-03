@@ -5,7 +5,7 @@
 
 <img width="1920" height="1080" alt="cover" src="https://github.com/user-attachments/assets/c9a5c236-f604-4e9c-ac34-ebc01fb4ff5c" />
 
-## 목차
+## 📌 목차
 
 - [주요 기능](#-주요-기능)
 - [기술 스택](#-기술-스택)
