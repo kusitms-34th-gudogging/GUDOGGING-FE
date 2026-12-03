@@ -23,7 +23,7 @@
 
 |                                                         온보딩 · 로그인                                                         |
 | :-----------------------------------------------------------------------------------------------------------------------------: |
-| <img width="240" alt="온보딩 · 로그인" src="https://github.com/user-attachments/assets/a3e93804-7dcb-40d3-8fd5-43601e78e821" /> |
+| <img width="240" alt="온보딩 · 로그인" src="https://github.com/user-attachments/assets/c33c13ca-3b8c-4619-be20-6638ef8993a4" /> |
 |                                   Apple · Google 소셜 로그인<br/>서비스 소개와 알림 권한 안내                                   |
 
 ### ➕ 구독 등록
