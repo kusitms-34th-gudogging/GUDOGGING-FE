@@ -131,16 +131,18 @@ src/
 
 ## ☁️ CI/CD
 
-> **PR 생성 → 문서 · lint · typecheck · test · format 검사, 머지 시 iOS 빌드 여부를 PR 댓글로 안내** <br />
+> **PR 생성 → lint · format · typecheck · 문서 · test · Expo Doctor 6단계 검사 결과와 머지 시 iOS 빌드 여부를 PR 댓글로 안내** <br />
 > **Push to `dev` → 테스터 빌드(staging) · E2E** / **Push to `main` → 출시 빌드(production)**
 
-| 워크플로               | 트리거                        | 주요 작업                                                                                  |
-| ---------------------- | ----------------------------- | ------------------------------------------------------------------------------------------ |
-| `ci.yml`               | PR                            | 문서 연결 · lint · typecheck · test · format 검사                                          |
-| `deploy.yml`           | PR · Push → `dev` · `main`    | 네이티브 지문 비교로 OTA 업데이트 또는 EAS 빌드 선택 → TestFlight 자동 제출 → Discord 알림 |
-| `e2e.yml`              | Push → `dev`                  | 앱 빌드 1회 + 3개 샤드로 Maestro E2E 병렬 실행, 실패 플로우 최대 2회 재시도                |
-| `design-token*.yml`    | Push → `design-token` · `dev` | Figma 토큰 동기화 → Tailwind 토큰 생성                                                     |
-| `create-branch.yml` 외 | 이슈 · PR                     | 이슈로 브랜치 생성, Jira 티켓 연동 · 상태 전환                                             |
+| 워크플로                | 트리거                     | 주요 작업                                                                                     |
+| ----------------------- | -------------------------- | --------------------------------------------------------------------------------------------- |
+| `pr-check.yml`          | PR                         | lint · format · typecheck · 문서 연결 · test · Expo Doctor 6단계 검사 → 결과를 PR 댓글 하나로 |
+| `ci.yml`                | PR                         | 디자인 토큰 생성 결과 최신 여부 · lint · typecheck                                            |
+| `deploy.yml`            | PR · Push → `dev` · `main` | 네이티브 지문 비교로 OTA 업데이트 또는 EAS 빌드 선택 → TestFlight 자동 제출 → Discord 알림    |
+| `e2e.yml`               | Push → `dev`               | 앱 빌드 1회 + 3개 샤드로 Maestro E2E 병렬 실행, 실패 플로우 최대 2회 재시도                   |
+| `design-token.yml`      | Push → `design-token`      | Figma 토큰 JSON → Tailwind 토큰 생성 후 `dev` 대상 PR 자동 생성                               |
+| `design-token-sync.yml` | Push → `dev` · 브랜치 삭제 | `design-token` 브랜치를 `dev` 기준으로 유지 · 재생성                                          |
+| `jira-to-issue.yml` 외  | Jira · 이슈 · PR           | Jira 서브태스크 → GitHub 이슈 → 브랜치 자동 생성, PR 열림 · 머지 시 Jira 상태 전환            |
 
 - **OTA · 빌드 자동 분기** — 머지마다 네이티브 지문을 비교해 JS만 바뀌면 빌드 0회로 OTA 배포(앱이 다음 실행 때 받음), 네이티브가 바뀌면 iOS 빌드 후 TestFlight 자동 제출
 - **E2E 실행 시간 단축** — 한 번 실행 75분 → 20~35분(네이티브 변경 시 약 38분), 앱 빌드는 .app 캐시로 18~23분 → 1~3분
@@ -148,7 +150,7 @@ src/
 
 ## 💻 로컬 실행
 
-요구사항: **pnpm 10**, **Xcode** (iOS 개발 빌드)
+요구사항: **Node 22.18 이상** (`pnpm mock`이 `.ts`를 바로 실행), **pnpm 10**, **Xcode** (iOS 개발 빌드)
 
 ```bash
 # 1. 의존성 설치
