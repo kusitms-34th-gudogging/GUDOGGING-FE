@@ -157,7 +157,20 @@ module.exports = defineConfig([
               disallow: { to: { element: { type: 'lib' }, file: { path: '**/request.ts' } } },
               message: '컴포넌트에서 API 호출 금지 → 화면이 API 훅을 호출하고 결과를 props로 넘김',
             },
-            // onlineManager 등 훅이 아닌 건 허용 (ToastProvider 끊김 안내)
+            // react-query는 이름을 적은 훅이 아닌 import만 허용 (ToastProvider의 onlineManager)
+            // 나중 정책이 이김: 전부 막고 → 훅 아닌 이름 허용 → use* 다시 막음. import * as는 이름이 없어 막힘
+            {
+              from: { element: { type: ['common', 'component'] } },
+              disallow: { to: { module: { origin: 'external', source: '@tanstack/react-query' } } },
+              message: '컴포넌트에서 API 호출 금지 → 화면이 API 훅을 호출하고 결과를 props로 넘김',
+            },
+            {
+              from: { element: { type: ['common', 'component'] } },
+              allow: {
+                to: { module: { origin: 'external', source: '@tanstack/react-query' } },
+                dependency: { specifiers: '!use*' },
+              },
+            },
             {
               from: { element: { type: ['common', 'component'] } },
               disallow: {
@@ -171,7 +184,10 @@ module.exports = defineConfig([
       ],
       'no-restricted-globals': [
         'error',
-        { name: 'fetch', message: 'fetch 직접 호출 금지 → @/lib/request의 request()' },
+        {
+          globals: [{ name: 'fetch', message: 'fetch 직접 호출 금지 → @/lib/request의 request()' }],
+          checkGlobalObject: true,
+        },
       ],
     },
   },
