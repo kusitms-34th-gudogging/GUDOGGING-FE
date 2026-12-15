@@ -11,7 +11,7 @@ paths:
 ## request (`src/lib/request.ts`)
 
 - baseURL(`EXPO_PUBLIC_API_URL`), 공통 헤더, JSON 변환, 에러 변환을 한 곳에서
-- `!res.ok`면 `ApiError(status, body)` throw. `fetch` 에러는 catch 안 하면 조용히 사라짐(RN 문서) → 훅·화면에서 `fetch` 직접 호출 금지
+- `!res.ok`면 `ApiError(status, body)` throw. `fetch` 에러는 catch 안 하면 조용히 사라짐(RN 문서)이라 `fetch`는 여기서만 부름
 - 인증은 **헤더 토큰**. RN fetch의 쿠키 인증은 불안정(RN 문서) → 쿠키 세션 쓰지 않음
 - 토큰은 `expo-secure-store`에 저장. AsyncStorage에 두지 않음
 - 401 → 토큰 갱신 후 1회 재요청도 `request()` 안에서만
