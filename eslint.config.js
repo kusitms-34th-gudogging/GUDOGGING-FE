@@ -4,6 +4,7 @@ const expoConfig = require('eslint-config-expo/flat');
 const eslintPluginPrettierRecommended = require('eslint-plugin-prettier/recommended');
 const simpleImportSort = require('eslint-plugin-simple-import-sort');
 const jest = require('eslint-plugin-jest');
+const boundaries = require('eslint-plugin-boundaries');
 
 module.exports = defineConfig([
   expoConfig,
@@ -90,6 +91,109 @@ module.exports = defineConfig([
   {
     files: ['src/app/**'],
     rules: { 'import/no-default-export': 'off' },
+  },
+  // 폴더 경계 (architecture.md "어디에 둘까"·components.md "API 호출 금지" 중 기계로 잡히는 것)
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['**/__tests__/**'],
+    plugins: { boundaries },
+    settings: {
+      'import/resolver': { typescript: { alwaysTryTypes: true } },
+      'boundaries/elements': [
+        { type: 'common', pattern: 'src/components/common' },
+        { type: 'component', pattern: 'src/components/*', capture: ['domain'] },
+        { type: 'screen', pattern: 'src/screens/*', capture: ['domain'] },
+        { type: 'lib', pattern: 'src/lib' },
+        { type: 'app', pattern: 'src/app' },
+        // 위에 없는 src 폴더 (hooks·utils 등). 분류 안 된 파일은 검사에서 빠져서 둠
+        { type: 'other', pattern: 'src/*' },
+      ],
+    },
+    rules: {
+      'boundaries/dependencies': [
+        'error',
+        {
+          default: 'allow',
+          checkAllOrigins: true,
+          policies: [
+            // 화면은 라우트와 같은 도메인 화면에서만 (나중 정책이 이김)
+            {
+              disallow: { to: { element: { type: 'screen' } } },
+              message: '화면은 src/app 라우트에서만 사용 → 공용 UI는 components로 옮김',
+            },
+            { from: { element: { type: 'app' } }, allow: { to: { element: { type: 'screen' } } } },
+            {
+              from: { element: { type: 'screen' } },
+              allow: {
+                to: {
+                  element: {
+                    type: 'screen',
+                    captured: { domain: '{{from.element.captured.domain}}' },
+                  },
+                },
+              },
+            },
+            {
+              from: { element: { type: 'common' } },
+              disallow: { to: { element: { type: 'component' } } },
+              message:
+                '공통 컴포넌트는 도메인 컴포넌트를 쓰지 않음 → 필요하면 components/common으로 옮김',
+            },
+            {
+              from: { element: { type: ['component', 'screen'] } },
+              disallow: {
+                to: {
+                  element: {
+                    type: 'component',
+                    captured: { domain: '!{{from.element.captured.domain}}' },
+                  },
+                },
+              },
+              message:
+                '다른 도메인 컴포넌트 사용 금지 → 2개 이상 도메인에서 쓰면 components/common으로 옮김',
+            },
+            {
+              from: { element: { type: ['common', 'component'] } },
+              disallow: { to: { element: { type: 'lib' }, file: { path: '**/request.ts' } } },
+              message: '컴포넌트에서 API 호출 금지 → 화면이 API 훅을 호출하고 결과를 props로 넘김',
+            },
+            // react-query는 이름을 적은 훅이 아닌 import만 허용 (ToastProvider의 onlineManager)
+            // 나중 정책이 이김: 전부 막고 → 훅 아닌 이름 허용 → use* 다시 막음. import * as는 이름이 없어 막힘
+            {
+              from: { element: { type: ['common', 'component'] } },
+              disallow: { to: { module: { origin: 'external', source: '@tanstack/react-query' } } },
+              message: '컴포넌트에서 API 호출 금지 → 화면이 API 훅을 호출하고 결과를 props로 넘김',
+            },
+            {
+              from: { element: { type: ['common', 'component'] } },
+              allow: {
+                to: { module: { origin: 'external', source: '@tanstack/react-query' } },
+                dependency: { specifiers: '!use*' },
+              },
+            },
+            {
+              from: { element: { type: ['common', 'component'] } },
+              disallow: {
+                to: { module: { origin: 'external', source: '@tanstack/react-query' } },
+                dependency: { specifiers: 'use*' },
+              },
+              message: '컴포넌트에서 API 호출 금지 → 화면이 API 훅을 호출하고 결과를 props로 넘김',
+            },
+          ],
+        },
+      ],
+      'no-restricted-globals': [
+        'error',
+        {
+          globals: [{ name: 'fetch', message: 'fetch 직접 호출 금지 → @/lib/request의 request()' }],
+          checkGlobalObject: true,
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/lib/request.ts'],
+    rules: { 'no-restricted-globals': 'off' },
   },
   // 가짜 테스트 금지 (unit-test.md 팀 규칙 중 기계로 잡히는 것)
   {
