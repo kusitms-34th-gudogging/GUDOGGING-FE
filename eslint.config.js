@@ -104,6 +104,9 @@ module.exports = defineConfig([
         { type: 'component', pattern: 'src/components/*', capture: ['domain'] },
         { type: 'screen', pattern: 'src/screens/*', capture: ['domain'] },
         { type: 'lib', pattern: 'src/lib' },
+        { type: 'app', pattern: 'src/app' },
+        // 위에 없는 src 폴더 (hooks·utils 등). 분류 안 된 파일은 검사에서 빠져서 둠
+        { type: 'other', pattern: 'src/*' },
       ],
     },
     rules: {
@@ -113,6 +116,23 @@ module.exports = defineConfig([
           default: 'allow',
           checkAllOrigins: true,
           policies: [
+            // 화면은 라우트와 같은 도메인 화면에서만 (나중 정책이 이김)
+            {
+              disallow: { to: { element: { type: 'screen' } } },
+              message: '화면은 src/app 라우트에서만 사용 → 공용 UI는 components로 옮김',
+            },
+            { from: { element: { type: 'app' } }, allow: { to: { element: { type: 'screen' } } } },
+            {
+              from: { element: { type: 'screen' } },
+              allow: {
+                to: {
+                  element: {
+                    type: 'screen',
+                    captured: { domain: '{{from.element.captured.domain}}' },
+                  },
+                },
+              },
+            },
             {
               from: { element: { type: 'common' } },
               disallow: { to: { element: { type: 'component' } } },
