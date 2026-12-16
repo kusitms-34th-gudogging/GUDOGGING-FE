@@ -1,5 +1,5 @@
-import { router, useScrollToTop } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { router, useFocusEffect, useScrollToTop } from 'expo-router';
+import { useCallback, useEffect, useRef } from 'react';
 import { AppState, ScrollView, type ScrollViewInstance, View } from 'react-native';
 
 import { CalendarColorAsset, EditColorAsset } from '@/assets/graphics';
@@ -20,7 +20,10 @@ import { StateCard } from '@/components/home/StateCard';
 import { serviceLogo } from '@/constants/services';
 import { useHome } from '@/hooks/useHome';
 import { useRegisterPushToken } from '@/hooks/useRegisterPushToken';
+import { useRequireLogin } from '@/hooks/useRequireLogin';
+import { useIsLoggedIn } from '@/hooks/useSession';
 import { useUpdateNotificationSettings } from '@/hooks/useUpdateNotificationSettings';
+import { track } from '@/lib/analytics';
 import { notificationPermissionChange, rememberNotificationPermission } from '@/lib/notifications';
 import { cn } from '@/utils/cn';
 import { dDayLabel, parseDate } from '@/utils/date';
@@ -32,17 +35,28 @@ const dateLabel = (date: string) => {
 };
 
 // H-01 홈 (등록된 구독 없음) · H-02 홈 (구독 있음) · H-03 홈 (점검 유도)
+// 게스트(로그인 전)는 H-01과 같은 빈 상태, 구독 등록·알림을 누르면 로그인 요청
 export const HomeScreen = () => {
   const scrollRef = useRef<ScrollViewInstance>(null);
   useScrollToTop(scrollRef);
   const { data, isError, refetch } = useHome();
+  const loggedIn = useIsLoggedIn();
+  const requireLogin = useRequireLogin();
   const registerPushToken = useRegisterPushToken().mutate;
   const saveSettings = useUpdateNotificationSettings().mutate;
   const today = new Date();
 
   // 홈에 올 때마다 푸시 토큰 등록·갱신 (권한 없으면 훅이 건너뜀). 실패해도 화면엔 영향 없음
   // 기기 설정에서 알림 권한을 바꾸고 돌아오면 점검 알림도 맞춤 (허용 → ON, 거부 → OFF)
+  useFocusEffect(
+    useCallback(() => {
+      if (!loggedIn) track('guest_home_view', {});
+    }, [loggedIn]),
+  );
+
+  // 게스트는 서버에 저장할 계정이 없어 건너뜀 (로그인하면 다시 돎)
   useEffect(() => {
+    if (!loggedIn) return;
     const sync = async () => {
       registerPushToken();
       const granted = await notificationPermissionChange();
@@ -59,7 +73,7 @@ export const HomeScreen = () => {
       if (state === 'active') void sync();
     });
     return () => sub.remove();
-  }, [registerPushToken, saveSettings]);
+  }, [loggedIn, registerPushToken, saveSettings]);
 
   // 상단바는 로딩·본 화면이 같이 씀 (로딩 중에도 알림을 누를 수 있게)
   const topBar = (
@@ -71,7 +85,7 @@ export const HomeScreen = () => {
       action1={{
         icon: data?.hasUnreadNotification ? BellDotIcon : BellIcon,
         accessibilityLabel: '알림',
-        onPress: () => router.push('/notification'),
+        onPress: () => requireLogin('/notification', 'notification'),
       }}
     />
   );
@@ -136,7 +150,7 @@ export const HomeScreen = () => {
           </View>
         </View>
         {isEmpty ? (
-          <HomeEmptyState onRegister={() => router.push('/register?from=home')} />
+          <HomeEmptyState onRegister={() => requireLogin('/register?from=home', 'register')} />
         ) : (
           <View className="gap-screen-x">
             <View className="gap-stack-md px-screen-x">

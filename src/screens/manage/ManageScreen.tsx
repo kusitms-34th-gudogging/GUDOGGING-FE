@@ -29,6 +29,7 @@ import {
 } from '@/components/manage/ManageSkeleton';
 import { serviceLogo } from '@/constants/services';
 import { useDeleteSubscriptions } from '@/hooks/useDeleteSubscriptions';
+import { useRequireLogin } from '@/hooks/useRequireLogin';
 import { useRowSnap } from '@/hooks/useRowSnap';
 import { type SubscriptionSort, useSubscriptions } from '@/hooks/useSubscriptions';
 import { useToast } from '@/hooks/useToast';
@@ -134,6 +135,8 @@ export const ManageScreen = () => {
     [sortOpen],
   );
   const { data, isError, refetch, isPlaceholderData } = useSubscriptions(tab, sort);
+  // 게스트는 빈 상태라 구독 등록에서 로그인 요청
+  const requireLogin = useRequireLogin();
   const deleteSubscriptions = useDeleteSubscriptions();
   const { show } = useToast();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -235,7 +238,7 @@ export const ManageScreen = () => {
           <Button
             size="sm"
             label="구독 등록하기"
-            onPress={() => router.push('/register?from=list')}
+            onPress={() => requireLogin('/register?from=list', 'register')}
           />
         </View>
       ) : (
@@ -353,7 +356,7 @@ export const ManageScreen = () => {
           ) : (
             <FloatingButton
               accessibilityLabel="구독 추가"
-              onPress={() => router.push('/register?from=list')}
+              onPress={() => requireLogin('/register?from=list', 'register')}
             />
           )}
         </View>

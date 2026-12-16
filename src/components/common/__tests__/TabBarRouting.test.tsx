@@ -3,6 +3,7 @@ import { useScrollToTop } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 
 import TabsLayout from '@/app/(tabs)/_layout';
+import { createQueryWrapper } from '@/lib/testing';
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
@@ -16,7 +17,7 @@ it('탭을 누르면 해당 탭 경로로 이동하고 선택 상태가 바뀐�
       '(tabs)/manage': () => null,
       '(tabs)/mypage': () => null,
     },
-    { initialUrl: '/' },
+    { initialUrl: '/', wrapper: createQueryWrapper() },
   );
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 
@@ -42,7 +43,7 @@ it('현재 탭을 다시 누를 때만 그 화면을 맨 위로 스크롤한다'
       '(tabs)/manage': () => null,
       '(tabs)/mypage': () => null,
     },
-    { initialUrl: '/' },
+    { initialUrl: '/', wrapper: createQueryWrapper() },
   );
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 
