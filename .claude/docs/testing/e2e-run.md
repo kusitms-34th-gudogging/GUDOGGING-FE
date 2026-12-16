@@ -5,9 +5,9 @@ E2E를 직접 돌리거나 목서버·빌드·CI를 고칠 때
 ## 목서버
 
 - E2E는 `pnpm mock`을 **새로 띄워서** 돌림. Render 목서버는 쓰지 않음
-  - 목서버 상태가 메모리에 있어서 결과가 바뀜: 첫 로그인만 신규 가입(`isNewUser`) → 온보딩, 이후는 홈 (`mocks/handlers/auth.ts`)
+  - 목서버 상태가 메모리에 있어서 결과가 바뀜: 첫 로그인만 신규 가입(`isNewUser`), 등록한 구독·알림 설정도 남음 (`mocks/db.ts`)
   - Render 무료 플랜은 잠들었다 깨면 상태 초기화, 팀원끼리 상태 공유
-- 실행 전마다 목서버를 처음 상태로 (가입 상태가 남으면 다음 실행은 온보딩 없이 홈으로 감): `E2E=1 pnpm mock`으로 띄우고 `curl -X POST http://localhost:9090/e2e/reset`, 또는 목서버 재시작
+- 실행 전마다 목서버를 처음 상태로 (이전 실행의 구독·가입 상태가 남으면 결과가 달라짐): `E2E=1 pnpm mock`으로 띄우고 `curl -X POST http://localhost:9090/e2e/reset`, 또는 목서버 재시작
   - `/e2e/reset`은 `E2E=1`일 때만 생김 (`mocks/handlers/e2e.ts`). Render 공용 목서버엔 없음
 - 앱은 **Release**로 빌드해야 셸에서 준 `EXPO_PUBLIC_API_URL`이 들어감. 개발 빌드는 `expo/virtual/env.js`가 `.env.local` 값을 셸 값 위에 덮어써서 Render로 요청함
 

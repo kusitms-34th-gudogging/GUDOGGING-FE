@@ -56,43 +56,43 @@ E2E는 적게, 제품 핵심 가치를 지나는 **사용자 여정** 단위로 
 
 - 나타나는 요소는 `assertVisible`, 사라지는 요소는 `assertNotVisible` (둘 다 그 상태가 될 때까지 계속 확인)
 - **누르기·확인 전엔 항상 `extendedWaitUntil` + `timeout: 60000`**: `tapOn`(id·text) 앞에 같은 대상을 기다리고, 확인은 `assertVisible` 대신 이걸로. CI runner는 로컬보다 4~5배 느려 기본 대기(약 17초)를 자주 넘김 (2026-11-29 실행). 뜨는 즉시 넘어가서 빠른 환경에선 느려지지 않음
-- 좌표 탭(`point`)은 그 화면의 다른 요소를 먼저 기다림. OS 팝업처럼 늦게 뜰 수 있는 `optional` 탭은 `retry` 안에서 다음 화면 대기와 묶음 (`auth-login-to-home`)
+- 좌표 탭(`point`)은 그 화면의 다른 요소를 먼저 기다림. OS 팝업처럼 늦게 뜰 수 있는 `optional` 탭은 `retry` 안에서 다음 화면 대기와 묶음 (`register-manual-shows-on-home`의 등록 완료 뒤 알림 팝업)
 - 움직이는 요소는 `waitForAnimationToEnd`, 탭이 안 먹히면 `tapOn`에 `retryTapIfNoChange: true`
 
 ## 파일 위치
 
 ```txt
 .maestro/
-├─ auth-login-to-home.yml     # 여정 하나 = 파일 하나. 루트에만 둠
+├─ auth-guest-to-register.yml # 여정 하나 = 파일 하나. 루트에만 둠
 └─ subflows/                  # runFlow로 호출하는 공통 단계 (로그인 등)
    └─ login.yml
 ```
 
 - `maestro test .maestro/`는 루트의 YAML만 실행 (`config.yaml` `flows` 기본값 `*`, [Workspace configuration](https://docs.maestro.dev/api-reference/configuration/workspace-configuration)) → 여정은 루트에, 서브플로우는 `subflows/`에 두면 테스트로 안 돌아감. 도메인 폴더로 나누지 않음
-- 파일 이름은 `{도메인}-{여정}.yml` (예: `auth-login-to-home.yml`, `checkup-to-cancel.yml`). 여러 도메인을 지나면 시작 도메인. 파일이 많아져 폴더로 나눌 땐 `config.yaml`에 `flows: ['**', '!subflows/**']`
+- 파일 이름은 `{도메인}-{여정}.yml` (예: `auth-guest-to-register.yml`, `checkup-to-cancel.yml`). 여러 도메인을 지나면 시작 도메인. 파일이 많아져 폴더로 나눌 땐 `config.yaml`에 `flows: ['**', '!subflows/**']`
 - 서브플로우 하나는 한 가지 일만 ([Nested flows](https://docs.maestro.dev/maestro-flows/flow-control-and-logic/nested-flows)). 값은 `runFlow`의 `env`로 넘김
 - `src/`의 `__tests__/`에 두지 않음 (Jest가 실행하려 함)
 
 ## 작성
 
 - `appId`는 `app.json`의 `ios.bundleIdentifier`
-- 새 플로우에도 `onFlowStart`로 `subflows/reset-mock.js`를 넣음 (플로우마다 목서버 초기화. 첫 로그인만 신규 가입 → 온보딩)
+- 새 플로우에도 `onFlowStart`로 `subflows/reset-mock.js`를 넣음 (플로우마다 목서버 초기화. 첫 로그인만 신규 가입)
 
 ```yaml
-# .maestro/subflows/login.yml
+# .maestro/subflows/login.yml (요약)
 appId: com.subscribers.gudogging
 ---
 - launchApp:
     clearState: true
     clearKeychain: true # 토큰이 iOS 키체인(SecureStore)에 남음
 - tapOn:
-    id: 'login-apple'
+    id: 'onboarding-skip' # 첫 실행은 소개부터
 - tapOn:
-    id: 'onboarding-skip' # 첫 로그인은 온보딩으로 감
+    id: 'tab-mypage' # 게스트는 로그인 없이 홈. 계정이 필요한 곳에서 로그인 요청
 - tapOn:
-    id: 'notification-later'
+    id: 'login-apple' # 로그인하면 요청했던 마이페이지로
 - tapOn:
-    id: 'add-subscription-skip'
+    id: 'tab-home'
 - assertVisible:
     id: 'home-screen'
 ```
