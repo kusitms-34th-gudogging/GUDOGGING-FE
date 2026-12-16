@@ -9,9 +9,12 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { CloseIcon } from '@/assets/icons';
+import { IconButton } from '@/components/common/IconButton';
 import { SocialLoginButton } from '@/components/common/SocialLoginButton';
 import { Text } from '@/components/common/Text';
 import { ToastOutlet } from '@/components/common/ToastProvider';
+import { TopBar } from '@/components/common/TopBar';
 import { LOGIN_TRANSITION_SEC, LoginBackdrop } from '@/components/login/LoginBackdrop';
 import { openPolicy } from '@/constants/policy';
 import type { LoginProvider } from '@/types/auth';
@@ -21,12 +24,14 @@ interface LoginScreenProps {
   onLogin?: (provider: LoginProvider) => Promise<void>;
   /** 로그인 성공 후 화면이 사라지고 나면 (온보딩 등 다음 화면으로 이동) */
   onLoggedIn?: (provider: LoginProvider) => void;
+  /** 로그인하지 않고 닫기 (게스트로 계속 둘러보기). 로그인 중에는 숨김 */
+  onClose?: () => void;
 }
 
 const EXIT_SEC = 0.3;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export const LoginScreen = ({ onLogin, onLoggedIn }: LoginScreenProps) => {
+export const LoginScreen = ({ onLogin, onLoggedIn, onClose }: LoginScreenProps) => {
   const progress = useSharedValue(0);
   const exit = useSharedValue(0);
   const reduceMotion = useReducedMotion();
@@ -93,6 +98,25 @@ export const LoginScreen = ({ onLogin, onLoggedIn }: LoginScreenProps) => {
       style={rootStyle}
     >
       <LoginBackdrop progress={progress} />
+      {/* shortcut: 닫기 버튼은 디자인 없음, 디자인 나오면 교체 */}
+      {onClose && !loading && (
+        <View className="pt-safe absolute inset-x-0 top-0">
+          <TopBar
+            variant="detail"
+            title=""
+            showBack={false}
+            trailing={
+              <IconButton
+                size="md"
+                icon={CloseIcon}
+                accessibilityLabel="닫기"
+                onPress={onClose}
+                testID="login-close"
+              />
+            }
+          />
+        </View>
+      )}
 
       <View className="px-screen-x">
         <Animated.View

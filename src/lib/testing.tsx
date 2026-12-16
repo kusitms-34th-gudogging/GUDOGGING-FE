@@ -5,18 +5,21 @@ import type { ReactNode } from 'react';
 
 import { ToastProvider } from '@/components/common/ToastProvider';
 import type { FoundSubscription } from '@/constants/services';
+import { sessionKeys } from '@/hooks/useSession';
 
 // API 쓰는 화면 테스트 공통 (.claude/docs/testing/api-hooks.md)
 
 // 테스트마다 새 QueryClient. 재시도 없이 바로 에러
 // gcTime Infinity: 캐시 정리 타이머(기본 5분)가 남아 실제 타이머 테스트에서 Jest가 안 끝나는 것 방지
-export const createQueryWrapper = () => {
+// 기본은 로그인한 상태 (세션 확인을 건너뜀). 게스트 화면은 { loggedIn: false }, 실제 세션 확인을 볼 땐 null
+export const createQueryWrapper = ({ loggedIn = true }: { loggedIn?: boolean | null } = {}) => {
   const client = new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: Infinity },
       mutations: { gcTime: Infinity },
     },
   });
+  if (loggedIn !== null) client.setQueryData(sessionKeys.all, loggedIn);
   const QueryWrapper = ({ children }: { children: ReactNode }) => (
     // 토스트를 띄우는 화면이 많아 같이 감쌈
     <QueryClientProvider client={client}>

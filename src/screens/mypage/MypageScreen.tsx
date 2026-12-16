@@ -93,9 +93,8 @@ export const MypageScreen = () => {
   const [logoutOpen, setLogoutOpen] = useState(false);
   const sections = getSections(() => setLogoutOpen(true));
 
-  // 서버 세션을 끝내고 기기 토큰·계정 데이터 캐시를 비운 뒤 로그인 화면으로 (실패해도 기기에선 로그아웃)
-  const logout = () =>
-    logoutMutation.mutate(undefined, { onSettled: () => router.replace('/login') });
+  // 서버 세션을 끝내고 기기 토큰·계정 데이터 캐시를 비운 뒤 게스트 홈으로 (실패해도 기기에선 로그아웃)
+  const logout = () => logoutMutation.mutate(undefined, { onSettled: () => router.navigate('/') });
 
   return (
     <View className="pt-safe flex-1 bg-bg-default">

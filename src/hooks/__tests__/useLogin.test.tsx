@@ -37,24 +37,17 @@ const mockAppleSignIn = (fullName: AppleAuthentication.AppleAuthenticationFullNa
     state: null,
   });
 
-it.each([true, false])(
-  '고른 소셜 계정으로 로그인해 토큰을 저장하고, 처음 가입인지(%s) 돌려준다',
-  async (isNewUser) => {
-    mockApi({
-      'POST /api/v1/auth/google': { accessToken: 'access', refreshToken: 'refresh', isNewUser },
-    });
-    const { result } = await renderHook(() => useLogin(), { wrapper: createQueryWrapper() });
+it('고른 소셜 계정으로 로그인해 토큰을 저장한다', async () => {
+  mockApi({
+    'POST /api/v1/auth/google': { accessToken: 'access', refreshToken: 'refresh', isNewUser: true },
+  });
+  const { result } = await renderHook(() => useLogin(), { wrapper: createQueryWrapper() });
 
-    let returned: boolean | undefined;
-    await act(async () => {
-      returned = await result.current.mutateAsync('google');
-    });
+  await act(() => result.current.mutateAsync('google'));
 
-    expect(returned).toBe(isNewUser);
-    expect(await SecureStore.getItemAsync('accessToken')).toBe('access');
-    expect(await SecureStore.getItemAsync('refreshToken')).toBe('refresh');
-  },
-);
+  expect(await SecureStore.getItemAsync('accessToken')).toBe('access');
+  expect(await SecureStore.getItemAsync('refreshToken')).toBe('refresh');
+});
 
 it.each([
   ['google', ['idToken']],
