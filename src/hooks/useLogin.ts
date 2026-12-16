@@ -1,10 +1,14 @@
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as AppleAuthentication from 'expo-apple-authentication';
+import * as Notifications from 'expo-notifications';
 
+import { useRegisterPushToken } from '@/hooks/useRegisterPushToken';
 import { sessionKeys } from '@/hooks/useSession';
+import { useUpdateNotificationSettings } from '@/hooks/useUpdateNotificationSettings';
 import { identifyUser } from '@/lib/analytics';
 import { authToken, type AuthTokens } from '@/lib/authToken';
+import { rememberNotificationPermission } from '@/lib/notifications';
 import { markOnboardingSeen } from '@/lib/onboarding';
 import { request } from '@/lib/request';
 import type { LoginProvider } from '@/types/auth';
@@ -52,20 +56,37 @@ const googleBody = async () => {
 
 const bodyOf = { apple: appleBody, google: googleBody };
 
-// 소셜 로그인 (L-01·L-02). 처음이면 서버가 가입시킴 (응답 isNewUser는 쓰지 않음, 가입 여부와 관계없이 하려던 화면으로)
+// 소셜 로그인 (L-01·L-02). 처음이면 서버가 가입시킴 (가입 여부와 관계없이 하려던 화면으로)
 export const useLogin = () => {
   const client = useQueryClient();
+  const registerPushToken = useRegisterPushToken().mutate;
+  const saveSettings = useUpdateNotificationSettings().mutateAsync;
+  // 새 계정은 서버 점검 알림이 OFF. 이 기기에서 이미 알림을 허용했으면 첫 등록 뒤 권한 요청이 건너뛰어지므로 여기서 켬 (탈퇴 후 재가입 등)
+  // 실패해도 로그인은 그대로 성공
+  const enableReminders = async () => {
+    try {
+      if (!(await Notifications.getPermissionsAsync()).granted) return;
+      registerPushToken();
+      await saveSettings({ paymentReminderEnabled: true });
+    } catch {
+      // 홈에서 다시 ON 저장 시도하도록 권한을 반영 안 한 것으로 기록
+      await rememberNotificationPermission(false);
+    }
+  };
   return useMutation({
     mutationFn: async (provider: LoginProvider) => {
-      const { accessToken, refreshToken } = await request<AuthTokens>(`/api/v1/auth/${provider}`, {
-        method: 'POST',
-        body: await bodyOf[provider](),
-      });
+      const { accessToken, refreshToken, isNewUser } = await request<
+        AuthTokens & { isNewUser: boolean }
+      >(`/api/v1/auth/${provider}`, { method: 'POST', body: await bodyOf[provider]() });
       await authToken.save({ accessToken, refreshToken });
       identifyUser();
       void markOnboardingSeen();
+      return isNewUser;
     },
-    // 게스트로 보던 홈·캘린더·구독 관리가 이 값을 보고 API를 부름
-    onSuccess: () => client.setQueryData(sessionKeys.all, true),
+    onSuccess: (isNewUser) => {
+      // 게스트로 보던 홈·캘린더·구독 관리가 이 값을 보고 API를 부름
+      client.setQueryData(sessionKeys.all, true);
+      if (isNewUser) void enableReminders();
+    },
   });
 };
