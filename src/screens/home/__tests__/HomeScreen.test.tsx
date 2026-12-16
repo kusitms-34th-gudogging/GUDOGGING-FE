@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getAnalytics } from '@react-native-firebase/analytics';
 import { userEvent, waitFor } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
 import { renderRouter, screen } from 'expo-router/testing-library';
@@ -350,6 +351,42 @@ describe('HomeScreen', () => {
         'https://api.test/api/v1/notifications/settings',
         expect.objectContaining({ body: JSON.stringify({ paymentReminderEnabled: true }) }),
       ),
+    );
+  });
+});
+
+describe('HomeScreen 게스트', () => {
+  const { logEvent } = getAnalytics();
+  const renderGuestHome = async () => {
+    const fetchSpy = mockApi({});
+    await renderRouter(
+      { index: () => <HomeScreen />, login: () => null },
+      { initialUrl: '/', wrapper: createQueryWrapper({ loggedIn: false }) },
+    );
+    return { fetchSpy, user: userEvent.setup({ advanceTimers: jest.advanceTimersByTime }) };
+  };
+  afterEach(() => jest.clearAllMocks());
+
+  it('API를 부르지 않고 빈 상태를 보여 주며 게스트 홈 조회를 기록한다', async () => {
+    const { fetchSpy } = await renderGuestHome();
+
+    expect(await screen.findByText('아직 등록된 구독이 없어요')).toBeOnTheScreen();
+    await waitFor(() => expect(logEvent).toHaveBeenCalledWith('guest_home_view', {}));
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['구독 등록하기', '/register?from=home', 'register'],
+    ['알림', '/notification', 'notification'],
+  ])('%s를 누르면 로그인을 요청하고, 로그인 뒤 갈 곳을 넘긴다', async (name, next, from) => {
+    const { user } = await renderGuestHome();
+
+    await user.press(await screen.findByRole('button', { name }));
+
+    expect(screen).toHavePathname('/login');
+    expect(screen).toHaveSearchParams({ next });
+    await waitFor(() =>
+      expect(logEvent).toHaveBeenCalledWith('login_prompt', { prompt_from: from }),
     );
   });
 });
