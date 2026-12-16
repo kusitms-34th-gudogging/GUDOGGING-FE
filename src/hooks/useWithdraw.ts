@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { sessionKeys } from '@/hooks/useSession';
+import { endSession } from '@/hooks/useSession';
 import { clearAccountData } from '@/lib/account';
 import { request } from '@/lib/request';
 
@@ -14,9 +14,7 @@ export const useWithdraw = () => {
     // 탈퇴가 끝난 뒤에만 기기에 남은 계정 데이터와 서버 데이터 캐시를 비움
     onSuccess: () => {
       clearAccountData();
-      client.clear();
-      // 게스트로 (홈·캘린더·구독 관리는 빈 상태, 계정이 필요한 행동은 로그인 요청)
-      client.setQueryData(sessionKeys.all, false);
+      endSession(client);
     },
   });
 };

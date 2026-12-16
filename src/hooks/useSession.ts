@@ -1,8 +1,8 @@
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import { type QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
 
 import { identifyUser } from '@/lib/analytics';
 import { authToken } from '@/lib/authToken';
-import { markOnboardingSeen } from '@/lib/onboarding';
+import { markOnboardingSeen, onboardingQuery } from '@/lib/onboarding';
 import { restoreSession } from '@/lib/request';
 
 export const sessionKeys = { all: ['session'] as const };
@@ -35,3 +35,11 @@ export const useSession = () => useQuery(sessionQuery);
 
 // 로그인했는지. 세션 확인 전에는 false (홈 라우트가 확인이 끝날 때까지 화면을 그리지 않음)
 export const useIsLoggedIn = () => useSession().data === true;
+
+// 로그아웃·탈퇴 뒤 게스트로: 계정 데이터 캐시는 지우고, 세션·온보딩 쿼리는 남겨 값만 바꿈
+// client.clear()로 세션 쿼리까지 지우면 이미 그려진 화면(탭 레이아웃 등)의 useSession이 지워진 쿼리(true)를 계속 봄
+const KEEP = [sessionKeys.all[0], onboardingQuery.queryKey[0]];
+export const endSession = (client: QueryClient) => {
+  client.removeQueries({ predicate: (query) => !KEEP.includes(String(query.queryKey[0])) });
+  client.setQueryData(sessionKeys.all, false);
+};

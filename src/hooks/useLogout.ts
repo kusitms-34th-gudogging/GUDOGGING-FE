@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { sessionKeys } from '@/hooks/useSession';
+import { endSession } from '@/hooks/useSession';
 import { clearAccountData } from '@/lib/account';
 import { authToken } from '@/lib/authToken';
 import { request } from '@/lib/request';
@@ -17,9 +17,7 @@ export const useLogout = () => {
       }),
     onSettled: async () => {
       await clearAccountData();
-      client.clear();
-      // 게스트로 (홈·캘린더·구독 관리는 빈 상태, 계정이 필요한 행동은 로그인 요청)
-      client.setQueryData(sessionKeys.all, false);
+      endSession(client);
     },
   });
 };

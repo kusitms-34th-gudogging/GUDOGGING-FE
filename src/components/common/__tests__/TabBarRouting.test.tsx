@@ -3,7 +3,9 @@ import { useScrollToTop } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 
 import TabsLayout from '@/app/(tabs)/_layout';
-import { createQueryWrapper } from '@/lib/testing';
+import MypageLayout from '@/app/(tabs)/mypage/_layout';
+import MypageRoute from '@/app/(tabs)/mypage/index';
+import { createQueryWrapper, mockApi } from '@/lib/testing';
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
@@ -55,4 +57,28 @@ it('현재 탭을 다시 누를 때만 그 화면을 맨 위로 스크롤한다'
   await user.press(screen.getByRole('tab', { name: '캘린더' }));
   jest.runOnlyPendingTimers();
   expect(scrollTo).not.toHaveBeenCalled();
+});
+
+it('로그아웃한 뒤 마이페이지 탭을 누르면 로그인을 요청한다', async () => {
+  mockApi({ 'GET /api/v1/users/me': { userId: 'u1', provider: 'APPLE', email: 'a@b.c' } });
+  await renderRouter(
+    {
+      '(tabs)/_layout': TabsLayout,
+      '(tabs)/index': () => null,
+      '(tabs)/calendar': () => null,
+      '(tabs)/manage': () => null,
+      '(tabs)/mypage/_layout': MypageLayout,
+      '(tabs)/mypage/index': MypageRoute,
+      login: () => null,
+    },
+    { initialUrl: '/mypage', wrapper: createQueryWrapper() },
+  );
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+  await user.press(screen.getByRole('button', { name: '로그아웃' }));
+  await user.press(screen.getByRole('button', { name: '로그아웃 하기' }));
+  expect(screen).toHavePathname('/');
+
+  await user.press(screen.getByRole('tab', { name: '마이페이지' }));
+  expect(screen).toHavePathname('/login');
 });
