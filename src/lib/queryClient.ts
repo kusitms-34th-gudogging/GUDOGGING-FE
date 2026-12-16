@@ -1,9 +1,17 @@
-import { onlineManager, QueryClient } from '@tanstack/react-query';
+import { MutationCache, onlineManager, QueryCache, QueryClient } from '@tanstack/react-query';
 import * as Network from 'expo-network';
 
+import { endSession } from '@/hooks/useSession';
 import { ApiError } from '@/lib/request';
 
+// request()가 401을 던지면 재발급까지 실패한 것 (리프레시 토큰 만료 → request가 토큰은 이미 지움) → 게스트로
+const onError = (error: Error) => {
+  if (error instanceof ApiError && error.status === 401) endSession(queryClient);
+};
+
 export const queryClient = new QueryClient({
+  queryCache: new QueryCache({ onError }),
+  mutationCache: new MutationCache({ onError }),
   defaultOptions: {
     queries: {
       retry: (failureCount, error) =>
