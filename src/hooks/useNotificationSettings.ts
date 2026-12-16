@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 
 import { request } from '@/lib/request';
 
@@ -11,10 +11,11 @@ export const notificationSettingsKeys = {
   all: ['notificationSettings'] as const,
 };
 
+export const notificationSettingsQuery = queryOptions({
+  queryKey: notificationSettingsKeys.all,
+  queryFn: ({ signal }) =>
+    request<NotificationSettings>('/api/v1/notifications/settings', { signal }),
+});
+
 // E-05 알림 설정
-export const useNotificationSettings = () =>
-  useQuery({
-    queryKey: notificationSettingsKeys.all,
-    queryFn: ({ signal }) =>
-      request<NotificationSettings>('/api/v1/notifications/settings', { signal }),
-  });
+export const useNotificationSettings = () => useQuery(notificationSettingsQuery);
