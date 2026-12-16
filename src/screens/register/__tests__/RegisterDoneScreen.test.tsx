@@ -1,4 +1,5 @@
-import { userEvent } from '@testing-library/react-native';
+import { userEvent, waitFor } from '@testing-library/react-native';
+import * as Notifications from 'expo-notifications';
 import { router, Stack } from 'expo-router';
 import { act, renderRouter, screen } from 'expo-router/testing-library';
 import { Pressable } from 'react-native';
@@ -10,6 +11,7 @@ import { createQueryWrapper, mockApi, TEST_SERVICES } from '@/lib/testing';
 import { RegisterDoneScreen } from '@/screens/register/RegisterDoneScreen';
 
 jest.mock('lottie-react-native', () => () => null);
+jest.mock('expo-notifications');
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -128,4 +130,30 @@ it('등록 응답에 담긴, 서버가 저장한 구독으로 목록을 그린�
   expect(screen.getByText('11월 12일 결제 · 매월 · 웹·직접 결제')).toBeOnTheScreen();
   expect(screen.getByText('29,000원')).toBeOnTheScreen();
   expect(screen.queryByText('Netflix')).not.toBeOnTheScreen();
+});
+
+it('처음 구독을 등록해 알림 권한을 허용하면 결제 알림을 켠다', async () => {
+  jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue({
+    status: Notifications.PermissionStatus.UNDETERMINED,
+    granted: false,
+    canAskAgain: true,
+  } as Notifications.NotificationPermissionsStatus);
+  jest
+    .mocked(Notifications.requestPermissionsAsync)
+    .mockResolvedValue({ granted: true } as Notifications.NotificationPermissionsStatus);
+  const fetchSpy = mockApi({
+    'GET /api/v1/services': { services: TEST_SERVICES },
+    'PATCH /api/v1/notifications/settings': { paymentReminderEnabled: true },
+  });
+  await renderDoneFrom('/');
+
+  await waitFor(() =>
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'https://api.test/api/v1/notifications/settings',
+      expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({ paymentReminderEnabled: true }),
+      }),
+    ),
+  );
 });

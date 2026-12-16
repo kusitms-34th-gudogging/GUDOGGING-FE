@@ -5,6 +5,7 @@ import {
   notificationPermissionChange,
   rememberNotificationPermission,
   requestNotificationPermission,
+  requestNotificationPermissionOnce,
 } from '@/lib/notifications';
 
 jest.mock('expo-notifications');
@@ -103,5 +104,32 @@ describe('notificationPermissionChange', () => {
     getPermissions.mockResolvedValue(status(true, true));
 
     expect(await notificationPermissionChange()).toBeNull();
+  });
+});
+
+describe('requestNotificationPermissionOnce', () => {
+  beforeEach(async () => {
+    resetPermissions();
+    await AsyncStorage.clear();
+  });
+  const current = (s: Notifications.PermissionStatus, granted = false) =>
+    ({ status: s, granted, canAskAgain: true }) as Notifications.NotificationPermissionsStatus;
+
+  it('한 번도 묻지 않았으면 OS에 요청하고, 허용하면 true', async () => {
+    getPermissions.mockResolvedValue(current(Notifications.PermissionStatus.UNDETERMINED));
+    requestPermissions.mockResolvedValue(status(true, true));
+
+    expect(await requestNotificationPermissionOnce()).toBe(true);
+    expect(requestPermissions).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['허용', Notifications.PermissionStatus.GRANTED, true],
+    ['거부', Notifications.PermissionStatus.DENIED, false],
+  ])('이미 %s로 정해졌으면 묻지 않고 false', async (_, s, granted) => {
+    getPermissions.mockResolvedValue(current(s, granted));
+
+    expect(await requestNotificationPermissionOnce()).toBe(false);
+    expect(requestPermissions).not.toHaveBeenCalled();
   });
 });
