@@ -48,3 +48,15 @@ export const notificationPermissionChange = async () => {
     return null;
   }
 };
+
+// 한 번도 묻지 않은 기기에서만 OS 알림 권한을 요청 (첫 구독 등록 뒤). 방금 허용했으면 true
+// 이미 정해진 기기(업데이트 전 온보딩에서 답함 등)는 묻지 않고 false → 사용자가 고른 점검 알림 설정을 덮어쓰지 않음
+export const requestNotificationPermissionOnce = async () => {
+  try {
+    const { status } = await Notifications.getPermissionsAsync();
+    if (status !== 'undetermined') return false;
+    return (await requestNotificationPermission()) === 'granted';
+  } catch {
+    return false;
+  }
+};
