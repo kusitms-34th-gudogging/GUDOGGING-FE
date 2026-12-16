@@ -1,10 +1,16 @@
-import { keepPreviousData, type QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
+import {
+  type PlaceholderDataFunction,
+  type QueryClient,
+  queryOptions,
+  useQuery,
+} from '@tanstack/react-query';
 
 import { CHECKUP_CATEGORIES, toCheckupCategory } from '@/constants/checkup';
 import type { SubscriptionDetail } from '@/constants/manage';
 import { calendarKeys } from '@/hooks/useCalendar';
 import { CANCEL_REASON_CODES } from '@/hooks/useDecideCheckup';
 import { homeKeys } from '@/hooks/useHome';
+import { useIsLoggedIn } from '@/hooks/useSession';
 import { request } from '@/lib/request';
 import {
   type ApiCategory,
@@ -106,8 +112,21 @@ export const invalidateSubscriptionData = (client: QueryClient) =>
     client.invalidateQueries({ queryKey: calendarKeys.all }),
   ]);
 
-export const useSubscriptions = (status: SubscriptionStatus, sort?: SubscriptionSort) =>
-  useQuery({
+// 게스트(로그인 전)는 API 없이 등록된 구독 없음(M-01 빈 상태)으로
+const GUEST_LIST: SubscriptionListResponse = {
+  count: 0,
+  activeCount: 0,
+  endedCount: 0,
+  monthlyTotal: 0,
+  subscriptions: [],
+};
+
+const guestList: PlaceholderDataFunction<SubscriptionListResponse> = () => GUEST_LIST;
+const keepList: PlaceholderDataFunction<SubscriptionListResponse> = (previous) => previous;
+
+export const useSubscriptions = (status: SubscriptionStatus, sort?: SubscriptionSort) => {
+  const loggedIn = useIsLoggedIn();
+  return useQuery({
     queryKey: subscriptionKeys.list(status, sort),
     // 앱 안에서 구독을 바꾸면 invalidateSubscriptionData가 무효화. 그 외엔 5분 동안 다시 들어와도 재요청 안 함
     staleTime: 5 * 60_000,
@@ -117,7 +136,9 @@ export const useSubscriptions = (status: SubscriptionStatus, sort?: Subscription
         { signal },
       ),
     // 탭을 바꿔 처음 부를 때 화면 전체가 로딩으로 바뀌지 않게 이전 탭 데이터를 유지 (화면은 isPlaceholderData면 목록을 숨김)
-    placeholderData: keepPreviousData,
+    // 게스트는 빈 목록 (isEmpty라 화면은 빈 상태를 그림). 렌더마다 새 함수면 select가 다시 돌아 무한 렌더 → 모듈 상수
+    placeholderData: loggedIn ? keepList : guestList,
+    enabled: loggedIn,
     select: (data) => ({
       ...data,
       subscriptions: data.subscriptions.map((s) => ({
@@ -136,6 +157,7 @@ export const useSubscriptions = (status: SubscriptionStatus, sort?: Subscription
       })),
     }),
   });
+};
 
 const monthOf = (date: string) => parseDate(date).getMonth() + 1;
 // 예: 3월~6월 결과 (한 달이면 6월 결과)

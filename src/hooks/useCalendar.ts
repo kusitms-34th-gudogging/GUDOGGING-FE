@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import type { CalendarDaySubscription } from '@/components/calendar/CalendarDay';
 import { type PaidAt, serviceLogo } from '@/constants/services';
+import { useIsLoggedIn } from '@/hooks/useSession';
 import { request } from '@/lib/request';
 import { type ApiCycleUnit, type ApiPaymentMethod, CYCLE_UNIT, PAID_AT_OF } from '@/utils/apiCodes';
 import type { HomeSubscription } from '@/utils/homeSummary';
@@ -34,15 +35,21 @@ export const calendarKeys = {
   month: (year: number, month: number) => [...calendarKeys.all, { year, month }] as const,
 };
 
+// 게스트(로그인 전)는 API 없이 결제 일정 없는 달로
+const GUEST_MONTH: CalendarResponse = { currentMonthTotal: 0, days: [] };
+
 // month는 1~12
-export const useCalendar = (year: number, month: number) =>
-  useQuery({
+export const useCalendar = (year: number, month: number) => {
+  const loggedIn = useIsLoggedIn();
+  return useQuery({
     queryKey: calendarKeys.month(year, month),
     // 달을 넘길 때 이전·현재·다음 달 키가 한 칸씩 밀려 이미 받은 달도 다시 요청함 → 5분 동안 재사용
     // 구독을 바꾸면 invalidateSubscriptionData가 무효화
     staleTime: 5 * 60_000,
     queryFn: ({ signal }) =>
       request<CalendarResponse>(`/api/v1/calendar?year=${year}&month=${month}`, { signal }),
+    enabled: loggedIn,
+    placeholderData: loggedIn ? undefined : GUEST_MONTH,
     select: (data) => ({
       currentMonthTotal: data.currentMonthTotal,
       // 날짜(yyyy-MM-dd)별 결제
@@ -65,3 +72,4 @@ export const useCalendar = (year: number, month: number) =>
       ),
     }),
   });
+};
