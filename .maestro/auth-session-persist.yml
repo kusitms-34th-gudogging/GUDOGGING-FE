@@ -1,4 +1,5 @@
-# 로그인 유지: 로그인 → 앱 종료 → 다시 실행하면 로그인 화면 없이 홈 (S-01)
+# 로그인 유지: 로그인 → 앱 종료 → 다시 실행해도 로그인 상태 (S-01)
+# 게스트도 홈은 보이므로 마이페이지가 로그인 요청 없이 열리는지로 확인
 # 키체인(SecureStore)에 남은 리프레시 토큰으로 재발급하는지. Jest로는 실제 키체인을 확인 못 함
 appId: com.subscribers.gudogging
 onFlowStart:
@@ -10,4 +11,10 @@ onFlowStart:
 - extendedWaitUntil:
     visible:
       id: 'home-screen'
+    timeout: 60000
+- tapOn:
+    id: 'tab-mypage'
+- extendedWaitUntil:
+    visible:
+      id: 'mypage-logout'
     timeout: 60000

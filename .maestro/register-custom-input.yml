@@ -78,8 +78,20 @@ onFlowStart:
     visible:
       id: 'register-done'
     timeout: 60000
-- tapOn:
-    id: 'register-done'
+# 첫 구독 등록이라 iOS 알림 권한 팝업 (영어 시뮬레이터는 Maestro가 Allow를 자동으로 눌러 없음 → optional)
+# 팝업이 늦게 떠 확인 버튼을 가릴 수 있음 → 등록 완료 화면이 닫힐 때까지 팝업이 있으면 누르고 다시 시도
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          text: '허용|Allow'
+          optional: true
+      - tapOn:
+          id: 'register-done'
+      - extendedWaitUntil:
+          notVisible:
+            id: 'register-done'
+          timeout: 20000
 - extendedWaitUntil:
     visible:
       text: '2개 구독 중이에요'

@@ -47,9 +47,10 @@ export const db = {
     editingItemIndex: number | null;
     items: unknown[];
   },
-  paymentReminderEnabled: true,
+  // 새 계정은 점검 알림 OFF (서버 기본값). 첫 구독 등록 뒤 권한을 허용하면 앱이 켬
+  paymentReminderEnabled: false,
   gmailEmail: null as string | null,
-  // 한 번 로그인하면 가입한 계정 (다음 로그인부터 isNewUser false → 온보딩 없이 홈)
+  // 한 번 로그인하면 가입한 계정 (다음 로그인부터 isNewUser false)
   registered: false,
   readNotificationIds: new Set<string>(),
 };

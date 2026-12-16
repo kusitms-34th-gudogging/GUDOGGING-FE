@@ -1,4 +1,4 @@
-# 신규 가입자로 로그인하고 온보딩을 건너뛰어 홈까지. 알림 권한은 묻지 않음
+# 첫 실행 → 소개 건너뛰기 → 게스트 홈 → 마이페이지 탭에서 로그인 요청 → 신규 가입자로 로그인 → 홈. 알림 권한은 묻지 않음
 # 목서버가 처음 상태여야 함 (플로우마다 onFlowStart의 reset-mock.js가 초기화)
 appId: com.subscribers.gudogging
 ---
@@ -7,29 +7,29 @@ appId: com.subscribers.gudogging
     clearKeychain: true # 토큰이 iOS 키체인(SecureStore)에 남음
 - extendedWaitUntil:
     visible:
-      id: 'login-apple'
-    timeout: 60000
-- tapOn:
-    id: 'login-apple'
-# 로그인 → 온보딩 전환이 CI runner에선 tapOn 기본 대기(약 17초)를 넘길 때가 있음 (2026-11-29 실행)
-- extendedWaitUntil:
-    visible:
       id: 'onboarding-skip'
     timeout: 60000
 - tapOn:
     id: 'onboarding-skip'
 - extendedWaitUntil:
     visible:
-      id: 'notification-later'
+      id: 'tab-mypage'
     timeout: 60000
 - tapOn:
-    id: 'notification-later'
+    id: 'tab-mypage' # 게스트면 로그인 요청
 - extendedWaitUntil:
     visible:
-      id: 'add-subscription-skip'
+      id: 'login-apple'
     timeout: 60000
 - tapOn:
-    id: 'add-subscription-skip'
+    id: 'login-apple'
+# 로그인하면 요청했던 마이페이지로 → 홈 탭으로
+- extendedWaitUntil:
+    visible:
+      id: 'mypage-logout'
+    timeout: 60000
+- tapOn:
+    id: 'tab-home'
 - extendedWaitUntil:
     visible:
       id: 'home-screen'

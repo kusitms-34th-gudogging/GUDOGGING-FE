@@ -1,0 +1,39 @@
+# 첫 실행: 소개 → 게스트 홈(로그인 없이) → 구독 등록하기 → 로그인 요청 → 로그인하면 하려던 구독 등록으로
+# (App Store 심사 5.1.1(v): 계정이 필요 없는 화면은 로그인 없이)
+appId: com.subscribers.gudogging
+onFlowStart:
+  - runScript: subflows/reset-mock.js
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true # 토큰이 iOS 키체인(SecureStore)에 남음
+- extendedWaitUntil:
+    visible:
+      id: 'onboarding-next'
+    timeout: 60000
+- tapOn:
+    id: 'onboarding-next' # 다음
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      id: 'onboarding-next'
+    timeout: 60000
+- tapOn:
+    id: 'onboarding-next' # 시작하기 → 게스트 홈
+- extendedWaitUntil:
+    visible:
+      id: 'home-empty-register'
+    timeout: 60000
+- tapOn:
+    id: 'home-empty-register'
+- extendedWaitUntil:
+    visible:
+      id: 'login-apple'
+    timeout: 60000
+- tapOn:
+    id: 'login-apple'
+# 로그인하면 하려던 구독 등록(방법 선택)으로
+- extendedWaitUntil:
+    visible:
+      id: 'register-method-manual'
+    timeout: 60000
