@@ -13,7 +13,8 @@ interface SubscriptionParams {
 }
 
 interface AnalyticsEvents {
-  reg_start: { method: RegisterMethod; entry_point: 'home' | 'list' };
+  // 'onboarding': 게스트 모드(#124)로 온보딩 구독 등록 단계를 안 써서 현재 보내는 곳 없음. 삭제 확정 시 함께 제거
+  reg_start: { method: RegisterMethod; entry_point: 'onboarding' | 'home' | 'list' };
   reg_import_result: {
     method: Exclude<RegisterMethod, 'manual'>;
     result: 'success' | 'empty' | 'fail';
