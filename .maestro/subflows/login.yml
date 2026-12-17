@@ -1,4 +1,4 @@
-# 첫 실행 → 소개 건너뛰기 → 게스트 홈 → 마이페이지 탭에서 로그인 요청 → 신규 가입자로 로그인 → 홈. 알림 권한은 묻지 않음
+# 첫 실행 → 소개 건너뛰기 → 게스트 홈 → 마이페이지 회원가입하기에서 로그인 시트 → 신규 가입자로 로그인 → 홈. 알림 권한은 묻지 않음
 # 목서버가 처음 상태여야 함 (플로우마다 onFlowStart의 reset-mock.js가 초기화)
 appId: com.subscribers.gudogging
 ---
@@ -16,7 +16,13 @@ appId: com.subscribers.gudogging
       id: 'tab-mypage'
     timeout: 60000
 - tapOn:
-    id: 'tab-mypage' # 게스트면 로그인 요청
+    id: 'tab-mypage' # 게스트면 회원가입하기만 있는 마이페이지
+- extendedWaitUntil:
+    visible:
+      id: 'mypage-signup'
+    timeout: 60000
+- tapOn:
+    id: 'mypage-signup' # 로그인 바텀시트
 - extendedWaitUntil:
     visible:
       id: 'login-apple'

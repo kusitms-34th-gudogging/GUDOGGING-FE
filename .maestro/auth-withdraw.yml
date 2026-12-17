@@ -39,7 +39,13 @@ onFlowStart:
       id: 'home-screen'
     timeout: 60000
 - tapOn:
-    id: 'tab-mypage' # 게스트면 로그인 요청
+    id: 'tab-mypage' # 게스트면 회원가입하기만 있는 마이페이지
+- extendedWaitUntil:
+    visible:
+      id: 'mypage-signup'
+    timeout: 60000
+- tapOn:
+    id: 'mypage-signup' # 로그인 바텀시트
 - extendedWaitUntil:
     visible:
       id: 'login-apple'
