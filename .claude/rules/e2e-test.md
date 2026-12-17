@@ -88,9 +88,11 @@ appId: com.subscribers.gudogging
 - tapOn:
     id: 'onboarding-skip' # 첫 실행은 소개부터
 - tapOn:
-    id: 'tab-mypage' # 게스트는 로그인 없이 홈. 계정이 필요한 곳에서 로그인 요청
+    id: 'tab-mypage' # 게스트는 로그인 없이 홈. 마이페이지는 회원가입하기만
 - tapOn:
-    id: 'login-apple' # 로그인하면 요청했던 마이페이지로
+    id: 'mypage-signup' # 로그인 바텀시트
+- tapOn:
+    id: 'login-apple' # 로그인하면 마이페이지가 계정 메뉴로
 - tapOn:
     id: 'tab-home'
 - assertVisible:
