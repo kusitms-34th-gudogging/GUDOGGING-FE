@@ -48,7 +48,7 @@ export const HomeScreen = () => {
   useScrollToTop(scrollRef);
   const { data, isError, refetch } = useHome();
   const loggedIn = useIsLoggedIn();
-  const requireLogin = useRequireLogin();
+  const { requireLogin, loginSheet } = useRequireLogin();
   const registerPushToken = useRegisterPushToken().mutate;
   const saveSettings = useUpdateNotificationSettings().mutate;
   const client = useQueryClient();
@@ -122,6 +122,7 @@ export const HomeScreen = () => {
         {!isError && topBar}
         {isError ? <QueryState isError onRetry={refetch} /> : <HomeSkeleton />}
         <ToastOutlet placement="aboveTabBar" />
+        {loginSheet}
       </View>
     );
   }
@@ -293,6 +294,7 @@ export const HomeScreen = () => {
       )}
       {/* 상세에서 삭제(S-2) 후 돌아오면 토스트. 탭바 위 12, 구독 관리와 같음. + 버튼과 겹치면 토스트가 위 */}
       <ToastOutlet placement="aboveTabBar" />
+      {loginSheet}
     </View>
   );
 };
