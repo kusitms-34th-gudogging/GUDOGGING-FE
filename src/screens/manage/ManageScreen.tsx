@@ -232,7 +232,7 @@ export const ManageScreen = () => {
               관리 중인 구독이 없어요
             </Text>
             <Text className="text-center text-text-secondary text-body3-regular">
-              {'스크린샷, Gmail, 직접 입력으로\n구독을 등록할 수 있어요'}
+              {'스크린샷, 직접 입력으로\n구독을 등록할 수 있어요'}
             </Text>
           </View>
           <Button

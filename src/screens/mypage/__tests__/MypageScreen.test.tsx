@@ -3,7 +3,6 @@ import { Slot } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { Linking } from 'react-native';
 
-import MypageGmailRoute from '@/app/mypage/gmail';
 import { ToastProvider } from '@/components/common/ToastProvider';
 import { authToken } from '@/lib/authToken';
 import { apiError, createQueryWrapper, mockApi } from '@/lib/testing';
@@ -70,14 +69,6 @@ test('계정 정보를 못 불러와도 메뉴는 쓸 수 있다', async () => {
   await userEvent.press(screen.getByRole('button', { name: '알림 설정' }));
 
   expect(screen).toHavePathname('/mypage/notification');
-});
-
-test('Gmail 연동 행을 누르면 Gmail 연동 화면으로 이동한다', async () => {
-  await renderMypage({ 'mypage/gmail': MypageGmailRoute });
-
-  await userEvent.press(screen.getByRole('button', { name: 'Gmail 연동' }));
-
-  expect(screen).toHavePathname('/mypage/gmail');
 });
 
 test('로그아웃을 확인하면 게스트 홈으로, 취소하면 그대로다', async () => {
