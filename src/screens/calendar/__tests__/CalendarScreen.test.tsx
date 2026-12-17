@@ -10,9 +10,6 @@ import {
 import { createQueryWrapper } from '@/lib/testing';
 import { CalendarScreen } from '@/screens/calendar/CalendarScreen';
 
-// 시트 애니메이션·제스처는 네이티브라 라이브러리 mock으로 내용만 렌더
-jest.mock('@gorhom/bottom-sheet', () => jest.requireActual('@gorhom/bottom-sheet/mock'));
-
 const pay = (id: string, name: string, amount: number, paymentMethod = 'APP_STORE') => ({
   subscriptionId: id,
   serviceName: name,

@@ -14,9 +14,6 @@ import { RegisterSelectedServiceScreen } from '@/screens/register/RegisterSelect
 import { RegisterServiceInputScreen } from '@/screens/register/RegisterServiceInputScreen';
 import { RegisterServiceSelectScreen } from '@/screens/register/RegisterServiceSelectScreen';
 
-// 시트 애니메이션·제스처는 네이티브라 라이브러리 mock으로 내용만 렌더
-jest.mock('@gorhom/bottom-sheet', () => jest.requireActual('@gorhom/bottom-sheet/mock'));
-
 const Start = () => (
   <Pressable accessibilityRole="button" onPress={() => router.push('/register/select')}>
     <Text>직접 등록하기</Text>
