@@ -102,12 +102,3 @@ it('로그인하면 로그인을 요청한 화면(next)으로 간다', async () 
 
   expect(screen).toHavePathname('/mypage');
 });
-
-it('닫기를 누르면 로그인 화면을 나간다', async () => {
-  await renderLogin();
-  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
-
-  await user.press(screen.getByRole('button', { name: '닫기' }));
-
-  expect(screen).toHavePathname('/');
-});

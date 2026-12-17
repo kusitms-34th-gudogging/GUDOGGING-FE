@@ -4,7 +4,7 @@ import { LoginCanceledError, useLogin } from '@/hooks/useLogin';
 import { useToast } from '@/hooks/useToast';
 import { LoginScreen } from '@/screens/login/LoginScreen';
 
-// 게스트가 계정이 필요한 행동을 누르면 열림 (useRequireLogin). next = 로그인 후 이어서 갈 화면
+// L-01 로그인 화면 (게스트 로그인 요청은 바텀시트 useRequireLogin). next = 로그인 후 이어서 갈 화면
 export default function LoginRoute() {
   const router = useRouter();
   const login = useLogin();
@@ -16,7 +16,6 @@ export default function LoginRoute() {
 
   return (
     <LoginScreen
-      onClose={close}
       onLogin={async (provider) => {
         try {
           await login.mutateAsync(provider);
