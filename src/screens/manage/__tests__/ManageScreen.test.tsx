@@ -443,7 +443,7 @@ describe('ManageScreen 게스트', () => {
   it('API를 부르지 않고 빈 상태를 보여 주며, 구독 등록하기는 로그인을 요청한다', async () => {
     const fetchSpy = mockApi({});
     await renderRouter(
-      { _layout: ToastLayout, index: () => <ManageScreen />, login: () => null },
+      { _layout: ToastLayout, index: () => <ManageScreen /> },
       { initialUrl: '/', wrapper: createQueryWrapper({ loggedIn: false }) },
     );
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -451,7 +451,7 @@ describe('ManageScreen 게스트', () => {
     await user.press(await screen.findByRole('button', { name: '구독 등록하기' }));
 
     expect(fetchSpy).not.toHaveBeenCalled();
-    expect(screen).toHavePathname('/login');
-    expect(screen).toHaveSearchParams({ next: '/register?from=list' });
+    expect(screen).toHavePathname('/');
+    expect(screen.getByText('로그인하고 구독을 관리해요')).toBeOnTheScreen();
   });
 });

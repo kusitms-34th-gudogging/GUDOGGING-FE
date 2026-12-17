@@ -25,7 +25,7 @@ const HOME = {
 // 앱을 열면 세션 확인 (S-01). 로그인 여부는 종 버튼으로 구분: 로그인이면 알림 목록, 게스트면 로그인 요청
 const openApp = async () => {
   await renderRouter(
-    { index: HomeRoute, onboarding: () => null, notification: () => null, login: () => null },
+    { index: HomeRoute, onboarding: () => null, notification: () => null },
     { initialUrl: '/', wrapper: createQueryWrapper({ loggedIn: null }) },
   );
 };
@@ -50,7 +50,8 @@ it('소개를 본 게스트는 홈에 머물고, 계정이 필요한 행동에�
 
   await pressBell();
 
-  expect(screen).toHavePathname('/login');
+  expect(screen).toHavePathname('/');
+  expect(screen.getByText('로그인하고 구독을 관리해요')).toBeOnTheScreen();
 });
 
 it('리프레시 토큰으로 재발급되면 로그인한 홈을 보여 주고 소개를 본 것으로 기록한다', async () => {

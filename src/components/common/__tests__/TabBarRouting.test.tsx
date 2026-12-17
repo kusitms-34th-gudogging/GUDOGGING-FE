@@ -6,21 +6,9 @@ import { renderRouter, screen } from 'expo-router/testing-library';
 import TabsLayout from '@/app/(tabs)/_layout';
 import MypageLayout from '@/app/(tabs)/mypage/_layout';
 import MypageRoute from '@/app/(tabs)/mypage/index';
-import LoginRoute from '@/app/login';
 import { authToken } from '@/lib/authToken';
 import { createQueryWrapper, mockApi } from '@/lib/testing';
 
-jest.mock('@shopify/react-native-skia', () => ({
-  Canvas: () => null,
-  Group: () => null,
-  Image: () => null,
-  Path: () => null,
-  Blur: () => null,
-  LinearGradient: () => null,
-  drawAsImage: () => new Promise(() => {}),
-  Skia: { Path: { MakeFromSVGString: () => null } },
-  vec: (x: number, y: number) => ({ x, y }),
-}));
 jest.mock('expo-apple-authentication', () => ({
   ...jest.requireActual('expo-apple-authentication'),
   signInAsync: jest.fn(),
@@ -82,7 +70,7 @@ it('현재 탭을 다시 누를 때만 그 화면을 맨 위로 스크롤한다'
   expect(scrollTo).not.toHaveBeenCalled();
 });
 
-it('로그아웃한 뒤 마이페이지 탭을 누르면 로그인을 요청한다', async () => {
+it('로그아웃한 뒤 마이페이지 탭을 누르면 회원가입하기만 있는 게스트 마이페이지를 보여 준다', async () => {
   mockApi({ 'GET /api/v1/users/me': { userId: 'u1', provider: 'APPLE', email: 'a@b.c' } });
   await renderRouter(
     {
@@ -92,7 +80,6 @@ it('로그아웃한 뒤 마이페이지 탭을 누르면 로그인을 요청한�
       '(tabs)/manage': () => null,
       '(tabs)/mypage/_layout': MypageLayout,
       '(tabs)/mypage/index': MypageRoute,
-      login: () => null,
     },
     { initialUrl: '/mypage', wrapper: createQueryWrapper() },
   );
@@ -103,7 +90,9 @@ it('로그아웃한 뒤 마이페이지 탭을 누르면 로그인을 요청한�
   expect(screen).toHavePathname('/');
 
   await user.press(screen.getByRole('tab', { name: '마이페이지' }));
-  expect(screen).toHavePathname('/login');
+  expect(screen).toHavePathname('/mypage');
+  expect(screen.getByRole('button', { name: /회원가입하기/ })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: '로그아웃' })).not.toBeOnTheScreen();
 });
 
 it('로그아웃했다가 다시 로그인하면 마이페이지에 계정이 다시 보인다', async () => {
@@ -141,7 +130,6 @@ it('로그아웃했다가 다시 로그인하면 마이페이지에 계정이 �
       '(tabs)/manage': () => null,
       '(tabs)/mypage/_layout': MypageLayout,
       '(tabs)/mypage/index': MypageRoute,
-      login: LoginRoute,
     },
     { initialUrl: '/mypage', wrapper: createQueryWrapper() },
   );
@@ -151,6 +139,7 @@ it('로그아웃했다가 다시 로그인하면 마이페이지에 계정이 �
   await user.press(screen.getByRole('button', { name: '로그아웃' }));
   await user.press(screen.getByRole('button', { name: '로그아웃 하기' }));
   await user.press(screen.getByRole('tab', { name: '마이페이지' }));
+  await user.press(screen.getByRole('button', { name: /회원가입하기/ }));
   await user.press(await screen.findByTestId('login-apple'));
   await act(() => jest.runAllTimersAsync());
 

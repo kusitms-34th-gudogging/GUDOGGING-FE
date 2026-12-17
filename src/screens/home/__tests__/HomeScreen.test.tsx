@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getAnalytics } from '@react-native-firebase/analytics';
-import { userEvent, waitFor } from '@testing-library/react-native';
+import { act, userEvent, waitFor } from '@testing-library/react-native';
+import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Notifications from 'expo-notifications';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { AppState, type AppStateStatus } from 'react-native';
@@ -10,6 +11,10 @@ import { apiError, createQueryWrapper, mockApi } from '@/lib/testing';
 import { HomeScreen } from '@/screens/home/HomeScreen';
 
 jest.mock('expo-notifications');
+jest.mock('expo-apple-authentication', () => ({
+  ...jest.requireActual('expo-apple-authentication'),
+  signInAsync: jest.fn(),
+}));
 
 const payment = (id: string, name: string, date: string, dDay: number, needsCheckup = true) => ({
   subscriptionId: id,
@@ -358,9 +363,11 @@ describe('HomeScreen', () => {
 describe('HomeScreen 게스트', () => {
   const { logEvent } = getAnalytics();
   const renderGuestHome = async () => {
-    const fetchSpy = mockApi({});
+    const fetchSpy = mockApi({
+      'POST /api/v1/auth/apple': { accessToken: 'a', refreshToken: 'r', isNewUser: false },
+    });
     await renderRouter(
-      { index: () => <HomeScreen />, login: () => null },
+      { index: () => <HomeScreen />, register: () => null, notification: () => null },
       { initialUrl: '/', wrapper: createQueryWrapper({ loggedIn: false }) },
     );
     return { fetchSpy, user: userEvent.setup({ advanceTimers: jest.advanceTimersByTime }) };
@@ -376,19 +383,36 @@ describe('HomeScreen 게스트', () => {
   });
 
   it.each([
-    ['구독 등록하기', '/register?from=home', 'register'],
+    ['구독 등록하기', '/register', 'register'],
     ['알림', '/notification', 'notification'],
-  ])('%s를 누르면 로그인을 요청하고, 로그인 뒤 갈 곳을 넘긴다', async (name, next, from) => {
-    const { user } = await renderGuestHome();
+  ])(
+    '%s를 누르면 화면은 그대로 두고 로그인 시트를 띄우며, 로그인하면 하려던 화면으로 간다',
+    async (name, next, from) => {
+      jest.mocked(AppleAuthentication.signInAsync).mockResolvedValue({
+        user: 'u',
+        identityToken: 'i',
+        authorizationCode: 'c',
+        fullName: null,
+        email: null,
+        realUserStatus: 1,
+        state: null,
+      });
+      const { user } = await renderGuestHome();
 
-    await user.press(await screen.findByRole('button', { name }));
+      await user.press(await screen.findByRole('button', { name }));
 
-    expect(screen).toHavePathname('/login');
-    expect(screen).toHaveSearchParams({ next });
-    await waitFor(() =>
-      expect(logEvent).toHaveBeenCalledWith('login_prompt', { prompt_from: from }),
-    );
-  });
+      expect(screen).toHavePathname('/');
+      expect(screen.getByText('로그인하고 구독을 관리해요')).toBeOnTheScreen();
+      await waitFor(() =>
+        expect(logEvent).toHaveBeenCalledWith('login_prompt', { prompt_from: from }),
+      );
+
+      await user.press(screen.getByTestId('login-apple'));
+      await act(() => jest.runAllTimersAsync());
+
+      expect(screen).toHavePathname(next);
+    },
+  );
 });
 
 // 앱을 다시 설치한 기존 사용자: 로그인은 남고 기기 알림 권한은 '아직 묻지 않음'으로 초기화됨
