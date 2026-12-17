@@ -45,9 +45,10 @@ interface BottomSheetProps {
   title: string;
   description?: string;
   showDescription?: boolean;
-  confirmLabel: string;
+  // 없으면 확인 버튼 없이 children만 (로그인 시트처럼 버튼이 내용 안에 있을 때)
+  confirmLabel?: string;
   confirmDisabled?: boolean;
-  onConfirm: () => void;
+  onConfirm?: () => void;
   confirmTestID?: string;
   children: ReactNode;
 }
@@ -120,15 +121,17 @@ export const BottomSheet = ({
                 {children}
               </View>
             )}
-            <Cta
-              testID={confirmTestID}
-              label={confirmLabel}
-              disabled={confirmDisabled}
-              onPress={() => {
-                onConfirm();
-                ref.current?.dismiss();
-              }}
-            />
+            {confirmLabel && (
+              <Cta
+                testID={confirmTestID}
+                label={confirmLabel}
+                disabled={confirmDisabled}
+                onPress={() => {
+                  onConfirm?.();
+                  ref.current?.dismiss();
+                }}
+              />
+            )}
           </View>
         </View>
       </BottomSheetView>
