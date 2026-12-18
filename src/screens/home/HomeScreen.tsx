@@ -180,11 +180,16 @@ export const HomeScreen = () => {
         ) : (
           <View className="gap-screen-x">
             <View className="gap-stack-md px-screen-x">
-              <SectionHeader
-                title="구독 점검하기"
-                showChevron
-                onPress={() => router.navigate('/calendar')}
-              />
+              {/* 점검 완료 카드가 뜨면 카드 버튼이 같은 곳으로 가서 제목은 화살표 없이 */}
+              {upcomingPayments.length === 0 ? (
+                <SectionHeader title="구독 점검하기" />
+              ) : (
+                <SectionHeader
+                  title="구독 점검하기"
+                  showChevron
+                  onPress={() => router.navigate('/calendar')}
+                />
+              )}
               {/* 이번 결제 주기에 아직 점검 안 한 구독만 서버가 내려 줌 (HOM-001). 다 점검했으면 완료 카드 (H-03.1) */}
               {upcomingPayments.length === 0 ? (
                 <StateCard

@@ -127,6 +127,7 @@ describe('HomeScreen', () => {
     expect(
       await screen.findByText('구독 점검 완료!\n이번 달 결제 일정을 확인해요'),
     ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: '구독 점검하기' })).not.toBeOnTheScreen();
     await user.press(screen.getByRole('button', { name: '캘린더 확인하기' }));
     expect(screen).toHavePathname('/calendar');
   });
@@ -241,8 +242,13 @@ describe('HomeScreen', () => {
     expect(screen).toHavePathname('/manage/detail/netflix');
   });
 
-  it('구독 점검하기 화살표를 누르면 캘린더로 간다', async () => {
-    const user = await renderHome(home({ summary: subscribed }));
+  it('점검할 구독이 있으면 구독 점검하기 화살표를 누르면 캘린더로 간다', async () => {
+    const user = await renderHome(
+      home({
+        summary: subscribed,
+        upcomingPayments: [payment('netflix', '넷플릭스', '2026-10-30', 14)],
+      }),
+    );
 
     await user.press(await screen.findByRole('button', { name: '구독 점검하기' }));
     expect(screen).toHavePathname('/calendar');
