@@ -25,6 +25,9 @@ jobs:
       ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
     steps:
       - run: |
+          # 그사이 새 머지의 E2E가 시작됐으면 그게 최신 커밋을 검증함. 다시 실행하면 같은 concurrency 그룹이라 새 실행이 취소될 수 있음
+          LATEST=$(gh run list --workflow e2e.yml --branch dev --event push -L 1 --json databaseId -q '.[0].databaseId')
+          [ "$LATEST" = "$RUN_ID" ] || { echo "더 최신 E2E 실행($LATEST)이 있어 다시 실행 안 함"; exit 0; }
           # 성공·건너뜀(build가 runner를 못 받으면 e2e는 skipped) 말고 남은 job
           JOBS=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" --paginate -q '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | .id')
           [ -n "$JOBS" ] || { echo "다시 실행할 job 없음"; exit 0; }
