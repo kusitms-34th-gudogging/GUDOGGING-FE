@@ -124,7 +124,12 @@ const AccountMypage = () => {
   const sections = getSections(() => setLogoutOpen(true));
 
   // 서버 세션을 끝내고 기기 토큰·계정 데이터 캐시를 비운 뒤 게스트 홈으로 (실패해도 기기에선 로그아웃)
-  const logout = () => logoutMutation.mutate(undefined, { onSettled: () => router.navigate('/') });
+  // 로그아웃되면 이 화면이 게스트 마이페이지로 바뀌어 사라짐 → mutate 콜백은 안 불릴 수 있어 Promise로 이동
+  const logout = () =>
+    void logoutMutation
+      .mutateAsync()
+      .catch(() => {})
+      .finally(() => router.navigate('/'));
 
   return (
     <View className="pt-safe flex-1 bg-bg-default">
