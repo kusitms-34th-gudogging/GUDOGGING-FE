@@ -1,0 +1,38 @@
+name: E2E Rerun
+
+# dev 머지 E2E에서 job이 macOS runner를 못 받아 취소되면(GitHub 용량 부족) 실패한 job을 다시 실행. 3번째 시도까지
+# 테스트 실패가 섞이면 고쳐서 다시 머지할 때 전체가 도니 건드리지 않음. 다음 머지로 취소된 것(concurrency)도 runner 메시지가 없어 그대로 둠
+# 실행이 끝나야 다시 실행할 수 있어서 job마다가 아니라 실행이 끝났을 때 확인
+# workflow_run은 이 파일이 기본 브랜치(dev)에 있어야 동작
+on:
+  workflow_run:
+    workflows: [E2E]
+    types: [completed]
+    branches: [dev]
+
+permissions:
+  actions: write
+  checks: read
+
+jobs:
+  rerun:
+    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+    steps:
+      - run: |
+          # 성공·건너뜀(build가 runner를 못 받으면 e2e는 skipped) 말고 남은 job
+          JOBS=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" --paginate -q '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | .id')
+          [ -n "$JOBS" ] || { echo "다시 실행할 job 없음"; exit 0; }
+          for J in $JOBS; do
+            # job id = check run id. GitHub가 남기는 문구: The job was not acquired by Runner of type hosted even after multiple attempts
+            if ! gh api "repos/$GH_REPO/check-runs/$J/annotations" -q '.[].message' | grep -q 'not acquired by Runner'; then
+              echo "job ${J}은 runner 문제가 아님 → 다시 실행 안 함"; exit 0
+            fi
+          done
+          echo "::notice::runner를 못 받은 job 다시 실행 (시도 $((ATTEMPT + 1)))"
+          gh run rerun "$RUN_ID" --failed
