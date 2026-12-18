@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { endSession } from '@/hooks/useSession';
 import { clearAccountData } from '@/lib/account';
 import { authToken } from '@/lib/authToken';
 import { request } from '@/lib/request';
@@ -16,7 +17,7 @@ export const useLogout = () => {
       }),
     onSettled: async () => {
       await clearAccountData();
-      client.clear();
+      endSession(client);
     },
   });
 };

@@ -1,4 +1,5 @@
-import { userEvent } from '@testing-library/react-native';
+import { userEvent, waitFor } from '@testing-library/react-native';
+import * as Notifications from 'expo-notifications';
 import { router, Stack } from 'expo-router';
 import { act, renderRouter, screen } from 'expo-router/testing-library';
 import { Pressable } from 'react-native';
@@ -10,6 +11,7 @@ import { createQueryWrapper, mockApi, TEST_SERVICES } from '@/lib/testing';
 import { RegisterDoneScreen } from '@/screens/register/RegisterDoneScreen';
 
 jest.mock('lottie-react-native', () => () => null);
+jest.mock('expo-notifications');
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -128,4 +130,50 @@ it('등록 응답에 담긴, 서버가 저장한 구독으로 목록을 그린�
   expect(screen.getByText('11월 12일 결제 · 매월 · 웹·직접 결제')).toBeOnTheScreen();
   expect(screen.getByText('29,000원')).toBeOnTheScreen();
   expect(screen.queryByText('Netflix')).not.toBeOnTheScreen();
+});
+
+describe('첫 등록 뒤 알림 안내 시트', () => {
+  afterEach(() => jest.clearAllMocks());
+  const undetermined = () =>
+    jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue({
+      status: Notifications.PermissionStatus.UNDETERMINED,
+      granted: false,
+      canAskAgain: true,
+    } as Notifications.NotificationPermissionsStatus);
+
+  it('시트에서 알림 받기를 누르면 OS 권한을 요청하고, 허용하면 결제 알림을 켠다', async () => {
+    undetermined();
+    jest
+      .mocked(Notifications.requestPermissionsAsync)
+      .mockResolvedValue({ granted: true } as Notifications.NotificationPermissionsStatus);
+    const fetchSpy = mockApi({
+      'GET /api/v1/services': { services: TEST_SERVICES },
+      'PATCH /api/v1/notifications/settings': { paymentReminderEnabled: true },
+    });
+    const { user } = await renderDoneFrom('/');
+
+    // 시트를 누르기 전에는 OS 팝업을 띄우지 않음
+    await user.press(await screen.findByTestId('notification-allow'));
+
+    expect(Notifications.requestPermissionsAsync).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://api.test/api/v1/notifications/settings',
+        expect.objectContaining({
+          method: 'PATCH',
+          body: JSON.stringify({ paymentReminderEnabled: true }),
+        }),
+      ),
+    );
+  });
+
+  it('다음에 설정하기를 누르면 OS 권한을 요청하지 않고 시트를 닫는다', async () => {
+    undetermined();
+    const { user } = await renderDoneFrom('/');
+
+    await user.press(await screen.findByTestId('notification-later'));
+
+    expect(Notifications.requestPermissionsAsync).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('notification-later')).not.toBeOnTheScreen();
+  });
 });

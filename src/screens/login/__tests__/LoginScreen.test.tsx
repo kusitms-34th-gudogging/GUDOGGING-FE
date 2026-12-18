@@ -1,4 +1,4 @@
-import { userEvent } from '@testing-library/react-native';
+import { act, userEvent } from '@testing-library/react-native';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { renderRouter, screen } from 'expo-router/testing-library';
 
@@ -30,17 +30,30 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-const renderLogin = () =>
+const renderLogin = (initialUrl = '/login') =>
   renderRouter(
     {
+      index: () => null,
+      mypage: () => null,
       login: () => (
         <ToastProvider>
           <LoginRoute />
         </ToastProvider>
       ),
     },
-    { initialUrl: '/login', wrapper: createQueryWrapper() },
+    { initialUrl, wrapper: createQueryWrapper({ loggedIn: false }) },
   );
+
+const mockAppleSuccess = () =>
+  jest.mocked(AppleAuthentication.signInAsync).mockResolvedValue({
+    user: 'apple-user',
+    identityToken: 'identity',
+    authorizationCode: 'code',
+    fullName: null,
+    email: null,
+    realUserStatus: 1,
+    state: null,
+  });
 
 const pressApple = async () => {
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -76,4 +89,16 @@ it('로그인 창을 닫으면 토스트 없이 로그인 화면에 머문다', 
 
   expect(screen.queryByText('로그인에 실패했어요')).not.toBeOnTheScreen();
   expect(screen).toHavePathname('/login');
+});
+
+it('로그인하면 로그인을 요청한 화면(next)으로 간다', async () => {
+  mockAppleSuccess();
+  mockApi({ 'POST /api/v1/auth/apple': { accessToken: 'a', refreshToken: 'r', isNewUser: false } });
+  await renderLogin('/login?next=%2Fmypage');
+
+  await pressApple();
+  // 전환·페이드 애니메이션이 끝나야 이동
+  await act(() => jest.runAllTimersAsync());
+
+  expect(screen).toHavePathname('/mypage');
 });

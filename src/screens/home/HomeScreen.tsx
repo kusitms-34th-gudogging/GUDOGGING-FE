@@ -1,5 +1,7 @@
-import { router, useScrollToTop } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import * as Notifications from 'expo-notifications';
+import { router, useFocusEffect, useScrollToTop } from 'expo-router';
+import { useCallback, useEffect, useRef } from 'react';
 import { AppState, ScrollView, type ScrollViewInstance, View } from 'react-native';
 
 import { CalendarColorAsset, EditColorAsset } from '@/assets/graphics';
@@ -19,9 +21,17 @@ import { ServiceCard } from '@/components/home/ServiceCard';
 import { StateCard } from '@/components/home/StateCard';
 import { serviceLogo } from '@/constants/services';
 import { useHome } from '@/hooks/useHome';
+import { notificationSettingsQuery } from '@/hooks/useNotificationSettings';
 import { useRegisterPushToken } from '@/hooks/useRegisterPushToken';
+import { useRequireLogin } from '@/hooks/useRequireLogin';
+import { useIsLoggedIn } from '@/hooks/useSession';
 import { useUpdateNotificationSettings } from '@/hooks/useUpdateNotificationSettings';
-import { notificationPermissionChange, rememberNotificationPermission } from '@/lib/notifications';
+import { track } from '@/lib/analytics';
+import {
+  notificationPermissionChange,
+  rememberNotificationPermission,
+  requestNotificationPermission,
+} from '@/lib/notifications';
 import { cn } from '@/utils/cn';
 import { dDayLabel, parseDate } from '@/utils/date';
 import { formatWon } from '@/utils/formatPayment';
@@ -32,26 +42,55 @@ const dateLabel = (date: string) => {
 };
 
 // H-01 홈 (등록된 구독 없음) · H-02 홈 (구독 있음) · H-03 홈 (점검 유도)
+// 게스트(로그인 전)는 H-01과 같은 빈 상태, 구독 등록·알림을 누르면 로그인 요청
 export const HomeScreen = () => {
   const scrollRef = useRef<ScrollViewInstance>(null);
   useScrollToTop(scrollRef);
   const { data, isError, refetch } = useHome();
+  const loggedIn = useIsLoggedIn();
+  const { requireLogin, loginSheet } = useRequireLogin();
   const registerPushToken = useRegisterPushToken().mutate;
   const saveSettings = useUpdateNotificationSettings().mutate;
+  const client = useQueryClient();
+  const syncing = useRef(false);
   const today = new Date();
 
   // 홈에 올 때마다 푸시 토큰 등록·갱신 (권한 없으면 훅이 건너뜀). 실패해도 화면엔 영향 없음
   // 기기 설정에서 알림 권한을 바꾸고 돌아오면 점검 알림도 맞춤 (허용 → ON, 거부 → OFF)
+  useFocusEffect(
+    useCallback(() => {
+      if (!loggedIn) track('guest_home_view', {});
+    }, [loggedIn]),
+  );
+
+  // 게스트는 서버에 저장할 계정이 없어 건너뜀 (로그인하면 다시 돎)
   useEffect(() => {
+    if (!loggedIn) return;
+    // 서버 점검 알림은 ON인데 기기 권한을 아직 묻지 않았으면 물음 (앱을 다시 설치한 기존 사용자: 로그인은 키체인에 남고 권한은 초기화됨)
+    // 거부하면 서버도 OFF로 맞춤 (켜진 것처럼 보이는데 알림이 안 오는 상태 방지)
+    const askIfReminderOn = async () => {
+      if ((await Notifications.getPermissionsAsync()).status !== 'undetermined') return;
+      if (!(await client.fetchQuery(notificationSettingsQuery)).paymentReminderEnabled) return;
+      const granted = (await requestNotificationPermission()) === 'granted';
+      if (!granted) saveSettings({ paymentReminderEnabled: false });
+    };
     const sync = async () => {
-      registerPushToken();
-      const granted = await notificationPermissionChange();
-      if (granted === null) return;
-      // 저장에 성공해야 반영한 권한으로 기록 (실패하면 다음 진입·복귀 때 다시 시도)
-      saveSettings(
-        { paymentReminderEnabled: granted },
-        { onSuccess: () => rememberNotificationPermission(granted) },
-      );
+      // 권한 팝업이 닫히며 앱이 다시 active가 돼 겹쳐 불림 → 하나만
+      if (syncing.current) return;
+      syncing.current = true;
+      try {
+        await askIfReminderOn().catch(() => {});
+        registerPushToken();
+        const granted = await notificationPermissionChange();
+        if (granted === null) return;
+        // 저장에 성공해야 반영한 권한으로 기록 (실패하면 다음 진입·복귀 때 다시 시도)
+        saveSettings(
+          { paymentReminderEnabled: granted },
+          { onSuccess: () => rememberNotificationPermission(granted) },
+        );
+      } finally {
+        syncing.current = false;
+      }
     };
     void sync();
     // 설정 앱에서 알림을 허용하고 돌아와도 등록 (홈은 탭이라 계속 마운트돼 있어 위 호출이 다시 안 돎)
@@ -59,7 +98,7 @@ export const HomeScreen = () => {
       if (state === 'active') void sync();
     });
     return () => sub.remove();
-  }, [registerPushToken, saveSettings]);
+  }, [client, loggedIn, registerPushToken, saveSettings]);
 
   // 상단바는 로딩·본 화면이 같이 씀 (로딩 중에도 알림을 누를 수 있게)
   const topBar = (
@@ -71,7 +110,7 @@ export const HomeScreen = () => {
       action1={{
         icon: data?.hasUnreadNotification ? BellDotIcon : BellIcon,
         accessibilityLabel: '알림',
-        onPress: () => router.push('/notification'),
+        onPress: () => requireLogin('/notification', 'notification'),
       }}
     />
   );
@@ -83,6 +122,7 @@ export const HomeScreen = () => {
         {!isError && topBar}
         {isError ? <QueryState isError onRetry={refetch} /> : <HomeSkeleton />}
         <ToastOutlet placement="aboveTabBar" />
+        {loginSheet}
       </View>
     );
   }
@@ -136,7 +176,7 @@ export const HomeScreen = () => {
           </View>
         </View>
         {isEmpty ? (
-          <HomeEmptyState onRegister={() => router.push('/register?from=home')} />
+          <HomeEmptyState onRegister={() => requireLogin('/register?from=home', 'register')} />
         ) : (
           <View className="gap-screen-x">
             <View className="gap-stack-md px-screen-x">
@@ -254,6 +294,7 @@ export const HomeScreen = () => {
       )}
       {/* 상세에서 삭제(S-2) 후 돌아오면 토스트. 탭바 위 12, 구독 관리와 같음. + 버튼과 겹치면 토스트가 위 */}
       <ToastOutlet placement="aboveTabBar" />
+      {loginSheet}
     </View>
   );
 };

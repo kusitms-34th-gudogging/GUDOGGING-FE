@@ -49,7 +49,9 @@ afterEach(async () => {
   await authToken.clear();
 });
 
-const render = () => renderHook(() => usePushNotifications(), { wrapper: createQueryWrapper() });
+// 세션 확인(재발급)이 이 훅의 판단 기준이라 미리 채우지 않고 실제로 확인
+const render = () =>
+  renderHook(() => usePushNotifications(), { wrapper: createQueryWrapper({ loggedIn: null }) });
 
 it.each([
   ['CHECK_REMINDER', '/checkup/sub-1?from=push'],

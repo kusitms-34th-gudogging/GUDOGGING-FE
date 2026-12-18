@@ -16,9 +16,18 @@ import { Text } from '@/components/common/Text';
 import { ToastOutlet } from '@/components/common/ToastProvider';
 import { TopBar } from '@/components/common/TopBar';
 import { FadeScrollView } from '@/components/register/FadeScrollView';
+import { NotificationSheet } from '@/components/register/NotificationSheet';
 import { serviceLogo } from '@/constants/services';
 import { type CreatedSubscriptions, createSubscriptionsKey } from '@/hooks/useCreateSubscriptions';
 import { useRegisterDraft } from '@/hooks/useRegisterDraft';
+import { useRegisterPushToken } from '@/hooks/useRegisterPushToken';
+import { useUpdateNotificationSettings } from '@/hooks/useUpdateNotificationSettings';
+import {
+  rememberNotificationPermission,
+  requestNotificationPermission,
+  shouldAskNotificationPermission,
+  skipNotificationPermission,
+} from '@/lib/notifications';
 import { CYCLE_UNIT, PAID_AT_OF } from '@/utils/apiCodes';
 import { parseDate } from '@/utils/date';
 import { formatPaymentSummary, formatWon } from '@/utils/formatPayment';
@@ -50,6 +59,24 @@ export const RegisterDoneScreen = () => {
   useEffect(() => {
     useRegisterDraft.getState().reset();
   }, []);
+  // 첫 구독 등록이 끝나면 알림 안내 시트(온보딩 O-03)부터 띄우고, 알림 받기를 누르면 OS 권한 요청
+  // 허용하면 토큰 등록 + 점검 알림 ON (서버 기본값 OFF)
+  const registerPushToken = useRegisterPushToken().mutate;
+  const saveSettings = useUpdateNotificationSettings().mutateAsync;
+  const [askNotification, setAskNotification] = useState(false);
+  useEffect(() => {
+    void shouldAskNotificationPermission().then(setAskNotification);
+  }, []);
+  const allowNotification = async () => {
+    const granted = (await requestNotificationPermission()) === 'granted';
+    setAskNotification(false);
+    if (!granted) return;
+    registerPushToken();
+    // 저장에 실패하면 권한을 반영 안 한 것으로 기록 → 홈에서 다시 ON 저장 시도
+    saveSettings({ paymentReminderEnabled: true }).catch(() =>
+      rememberNotificationPermission(false),
+    );
+  };
   // 구독 관리 탭(M-01·M-02)에서 들어왔으면 거기로, 그 외(홈·온보딩)는 홈 H-02로 (설계서)
   // 들어온 시점의 탭으로 판단 (이후 렌더에선 탭 상태가 다시 그려지며 바뀔 수 있음)
   const tabs = findTabs(useRootNavigationState());
@@ -150,6 +177,15 @@ export const RegisterDoneScreen = () => {
       <View className="pb-safe px-screen-x">
         <Cta testID="register-done" label="확인" onPress={finish} className="mb-[14px]" />
       </View>
+      {askNotification && (
+        <NotificationSheet
+          onAllow={allowNotification}
+          onLater={() => {
+            void skipNotificationPermission();
+            setAskNotification(false);
+          }}
+        />
+      )}
     </View>
   );
 };

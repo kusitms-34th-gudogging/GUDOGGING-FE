@@ -1,18 +1,21 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 
-import { requestNotificationPermission } from '@/lib/notifications';
+import { markOnboardingSeen, onboardingQuery } from '@/lib/onboarding';
 import { OnboardingScreen } from '@/screens/onboarding/OnboardingScreen';
 
+// 첫 실행 소개 → 홈(게스트). 다시 보이지 않게 본 것으로 기록
 export default function OnboardingRoute() {
   const router = useRouter();
-  const { provider } = useLocalSearchParams<{ provider?: string }>();
+  const client = useQueryClient();
 
   return (
     <OnboardingScreen
-      onRequestNotification={requestNotificationPermission}
-      onComplete={() =>
-        router.replace({ pathname: '/onboarding/add-subscription', params: { provider } })
-      }
+      onComplete={() => {
+        void markOnboardingSeen();
+        client.setQueryData(onboardingQuery.queryKey, true);
+        router.replace('/');
+      }}
     />
   );
 }

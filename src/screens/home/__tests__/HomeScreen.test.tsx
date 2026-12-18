@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { userEvent, waitFor } from '@testing-library/react-native';
+import { getAnalytics } from '@react-native-firebase/analytics';
+import { act, userEvent, waitFor } from '@testing-library/react-native';
+import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Notifications from 'expo-notifications';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { AppState, type AppStateStatus } from 'react-native';
@@ -9,6 +11,10 @@ import { apiError, createQueryWrapper, mockApi } from '@/lib/testing';
 import { HomeScreen } from '@/screens/home/HomeScreen';
 
 jest.mock('expo-notifications');
+jest.mock('expo-apple-authentication', () => ({
+  ...jest.requireActual('expo-apple-authentication'),
+  signInAsync: jest.fn(),
+}));
 
 const payment = (id: string, name: string, date: string, dDay: number, needsCheckup = true) => ({
   subscriptionId: id,
@@ -351,5 +357,152 @@ describe('HomeScreen', () => {
         expect.objectContaining({ body: JSON.stringify({ paymentReminderEnabled: true }) }),
       ),
     );
+  });
+});
+
+describe('HomeScreen 게스트', () => {
+  const { logEvent } = getAnalytics();
+  const renderGuestHome = async () => {
+    const fetchSpy = mockApi({
+      'POST /api/v1/auth/apple': { accessToken: 'a', refreshToken: 'r', isNewUser: false },
+    });
+    await renderRouter(
+      { index: () => <HomeScreen />, register: () => null, notification: () => null },
+      { initialUrl: '/', wrapper: createQueryWrapper({ loggedIn: false }) },
+    );
+    return { fetchSpy, user: userEvent.setup({ advanceTimers: jest.advanceTimersByTime }) };
+  };
+  afterEach(() => jest.clearAllMocks());
+
+  it('API를 부르지 않고 빈 상태를 보여 주며 게스트 홈 조회를 기록한다', async () => {
+    const { fetchSpy } = await renderGuestHome();
+
+    expect(await screen.findByText('아직 등록된 구독이 없어요')).toBeOnTheScreen();
+    await waitFor(() => expect(logEvent).toHaveBeenCalledWith('guest_home_view', {}));
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['구독 등록하기', '/register', 'register'],
+    ['알림', '/notification', 'notification'],
+  ])(
+    '%s를 누르면 화면은 그대로 두고 로그인 시트를 띄우며, 로그인하면 하려던 화면으로 간다',
+    async (name, next, from) => {
+      jest.mocked(AppleAuthentication.signInAsync).mockResolvedValue({
+        user: 'u',
+        identityToken: 'i',
+        authorizationCode: 'c',
+        fullName: null,
+        email: null,
+        realUserStatus: 1,
+        state: null,
+      });
+      const { user } = await renderGuestHome();
+
+      await user.press(await screen.findByRole('button', { name }));
+
+      expect(screen).toHavePathname('/');
+      expect(screen.getByText('로그인하고 구독을 관리해요')).toBeOnTheScreen();
+      await waitFor(() =>
+        expect(logEvent).toHaveBeenCalledWith('login_prompt', { prompt_from: from }),
+      );
+
+      await user.press(screen.getByTestId('login-apple'));
+      await act(() => jest.runAllTimersAsync());
+
+      expect(screen).toHavePathname(next);
+    },
+  );
+});
+
+// 앱을 다시 설치한 기존 사용자: 로그인은 남고 기기 알림 권한은 '아직 묻지 않음'으로 초기화됨
+describe('HomeScreen 알림 권한 다시 묻기', () => {
+  const setup = async (reminderOn: boolean, answer: boolean) => {
+    await AsyncStorage.clear();
+    jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue({
+      status: Notifications.PermissionStatus.UNDETERMINED,
+      granted: false,
+      canAskAgain: true,
+    } as Notifications.NotificationPermissionsStatus);
+    // 답하면 기기 권한도 그 답으로 바뀜
+    jest.mocked(Notifications.requestPermissionsAsync).mockImplementation(async () => {
+      const answered = {
+        status: answer
+          ? Notifications.PermissionStatus.GRANTED
+          : Notifications.PermissionStatus.DENIED,
+        granted: answer,
+        canAskAgain: false,
+      } as Notifications.NotificationPermissionsStatus;
+      jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(answered);
+      return answered;
+    });
+    const fetchSpy = mockApi({
+      'GET /api/v1/home': home(),
+      'GET /api/v1/notifications/settings': { paymentReminderEnabled: reminderOn },
+      'PATCH /api/v1/notifications/settings': { paymentReminderEnabled: false },
+    });
+    await renderRouter(
+      { index: () => <HomeScreen />, notification: () => null },
+      { initialUrl: '/', wrapper: createQueryWrapper() },
+    );
+    await screen.findByRole('button', { name: '알림' });
+    return fetchSpy;
+  };
+  const patches = (fetchSpy: jest.SpyInstance) =>
+    fetchSpy.mock.calls.filter(([, init]) => init?.method === 'PATCH');
+  afterEach(() => jest.mocked(Notifications.requestPermissionsAsync).mockReset());
+
+  it('서버 점검 알림이 켜져 있는데 기기 권한을 묻지 않았으면 묻고, 거부하면 점검 알림을 끈다', async () => {
+    const fetchSpy = await setup(true, false);
+
+    await waitFor(() => expect(Notifications.requestPermissionsAsync).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(patches(fetchSpy)).toHaveLength(1));
+    expect(patches(fetchSpy)[0][1]?.body).toBe(JSON.stringify({ paymentReminderEnabled: false }));
+  });
+
+  it('허용하면 점검 알림은 켜진 그대로 둔다', async () => {
+    const fetchSpy = await setup(true, true);
+
+    await waitFor(() => expect(Notifications.requestPermissionsAsync).toHaveBeenCalledTimes(1));
+    expect(patches(fetchSpy)).toHaveLength(0);
+  });
+
+  it('서버 점검 알림이 꺼져 있으면 묻지 않는다 (사용자가 끈 설정 존중)', async () => {
+    const fetchSpy = await setup(false, true);
+
+    await waitFor(() =>
+      expect(
+        fetchSpy.mock.calls.some(([url]) => String(url).endsWith('/notifications/settings')),
+      ).toBe(true),
+    );
+    expect(Notifications.requestPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  it('기기 권한이 이미 정해졌으면 알림 설정을 조회하지 않는다 (홈에 올 때마다 요청하지 않게)', async () => {
+    await AsyncStorage.clear();
+    jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue({
+      status: Notifications.PermissionStatus.GRANTED,
+      granted: true,
+      canAskAgain: false,
+    } as Notifications.NotificationPermissionsStatus);
+    const fetchSpy = mockApi({
+      'GET /api/v1/home': home(),
+      'POST /api/v1/notifications/tokens': null,
+    });
+    await renderRouter(
+      { index: () => <HomeScreen /> },
+      { initialUrl: '/', wrapper: createQueryWrapper() },
+    );
+    await screen.findByRole('button', { name: '알림' });
+
+    // 권한이 있으면 토큰 등록까지 감 → 그 뒤에 설정 조회가 없었는지 확인
+    await waitFor(() =>
+      expect(
+        fetchSpy.mock.calls.some(([url]) => String(url).endsWith('/notifications/tokens')),
+      ).toBe(true),
+    );
+    expect(
+      fetchSpy.mock.calls.some(([url]) => String(url).endsWith('/notifications/settings')),
+    ).toBe(false);
   });
 });

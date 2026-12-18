@@ -1,27 +1,24 @@
-import { useRouter } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { LoginCanceledError, useLogin } from '@/hooks/useLogin';
 import { useToast } from '@/hooks/useToast';
-import { launch } from '@/lib/launch';
 import { LoginScreen } from '@/screens/login/LoginScreen';
 
+// L-01 로그인 화면 (게스트 로그인 요청은 바텀시트 useRequireLogin). next = 로그인 후 이어서 갈 화면
 export default function LoginRoute() {
   const router = useRouter();
   const login = useLogin();
   const { show } = useToast();
-  // 화면이 사라진 뒤 갈 곳을 정하려고 로그인 응답(isNewUser)을 기억
-  const isNewUser = useRef(false);
+  const { next } = useLocalSearchParams<{ next?: string }>();
 
-  useEffect(() => {
-    launch.loginShown = true;
-  }, []);
+  // 로그인 화면을 닫고 원래 보던 화면으로. 앞 화면이 없으면(딥링크 등) 홈
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   return (
     <LoginScreen
       onLogin={async (provider) => {
         try {
-          isNewUser.current = await login.mutateAsync(provider);
+          await login.mutateAsync(provider);
         } catch (error) {
           // 취소는 조용히 L-01로, 그 외 실패는 안내 후 다시 시도할 수 있게 L-01로
           if (!(error instanceof LoginCanceledError)) {
@@ -30,12 +27,11 @@ export default function LoginRoute() {
           throw error;
         }
       }}
-      // 처음 가입이면 소개·온보딩, 이미 가입했으면 홈 (명세 isNewUser)
-      onLoggedIn={(provider) =>
-        isNewUser.current
-          ? router.replace({ pathname: '/onboarding', params: { provider } })
-          : router.replace('/')
-      }
+      // 처음 가입이든 아니든 하려던 화면으로 (구독 등록·알림·마이페이지). 앱 안 경로만
+      onLoggedIn={() => {
+        close();
+        if (next?.startsWith('/')) router.navigate(next as Href);
+      }}
     />
   );
 }

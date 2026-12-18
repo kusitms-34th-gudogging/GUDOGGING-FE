@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { useIsLoggedIn } from '@/hooks/useSession';
 import { request } from '@/lib/request';
 
 interface HomePayment {
@@ -40,8 +41,27 @@ export const homeKeys = {
   all: ['home'] as const,
 };
 
-export const useHome = () =>
-  useQuery({
+// 게스트(로그인 전) 홈: API 없이 등록된 구독 없음(H-01)으로
+const GUEST_HOME: Home = {
+  summary: { expectedAmount: 0, yearlyAmount: 0, subscriptionCount: 0, logos: [] },
+  upcomingPayments: [],
+  usage: {
+    hasCheckup: false,
+    nudgeSubscriptionId: null,
+    unusedCount: 0,
+    monthlyAmount: 0,
+    yearlyAmount: 0,
+    items: [],
+  },
+  hasUnreadNotification: false,
+};
+
+export const useHome = () => {
+  const loggedIn = useIsLoggedIn();
+  return useQuery({
     queryKey: homeKeys.all,
     queryFn: ({ signal }) => request<Home>('/api/v1/home', { signal }),
+    enabled: loggedIn,
+    placeholderData: loggedIn ? undefined : GUEST_HOME,
   });
+};

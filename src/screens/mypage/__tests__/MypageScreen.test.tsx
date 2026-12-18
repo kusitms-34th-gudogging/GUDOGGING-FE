@@ -24,11 +24,15 @@ const ToastLayout = () => (
   </ToastProvider>
 );
 
-const renderMypage = async (routes: Record<string, unknown>, me: unknown = ME) => {
+const renderMypage = async (
+  routes: Record<string, unknown>,
+  me: unknown = ME,
+  initialUrl = '/',
+) => {
   mockApi({ 'GET /api/v1/users/me': me });
   await renderRouter(
     { _layout: ToastLayout, index: () => <MypageScreen />, ...routes },
-    { initialUrl: '/', wrapper: createQueryWrapper() },
+    { initialUrl, wrapper: createQueryWrapper() },
   );
 };
 
@@ -76,13 +80,13 @@ test('Gmail 연동 행을 누르면 Gmail 연동 화면으로 이동한다', asy
   expect(screen).toHavePathname('/mypage/gmail');
 });
 
-test('로그아웃을 확인하면 로그인 화면으로, 취소하면 그대로다', async () => {
+test('로그아웃을 확인하면 게스트 홈으로, 취소하면 그대로다', async () => {
   await authToken.save({ accessToken: 'access', refreshToken: 'refresh' });
-  await renderMypage({ login: () => null });
+  await renderMypage({ mypage: () => <MypageScreen /> }, ME, '/mypage');
 
   await userEvent.press(screen.getByRole('button', { name: '로그아웃' }));
   await userEvent.press(screen.getByRole('button', { name: '취소' }));
-  expect(screen).toHavePathname('/');
+  expect(screen).toHavePathname('/mypage');
 
   await userEvent.press(screen.getByRole('button', { name: '로그아웃' }));
   await userEvent.press(screen.getByRole('button', { name: '로그아웃 하기' }));
@@ -93,7 +97,7 @@ test('로그아웃을 확인하면 로그인 화면으로, 취소하면 그대�
     .mock.calls.find(([url]) => String(url).endsWith('/api/v1/auth/logout'));
   expect(logoutCall?.[1]?.method).toBe('POST');
   expect(JSON.parse(String(logoutCall?.[1]?.body))).toEqual({ refreshToken: 'refresh' });
-  expect(screen).toHavePathname('/login');
+  expect(screen).toHavePathname('/');
   expect(await authToken.getRefresh()).toBeNull();
 });
 

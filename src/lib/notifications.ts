@@ -48,3 +48,19 @@ export const notificationPermissionChange = async () => {
     return null;
   }
 };
+
+// 첫 구독 등록 뒤 알림 안내 시트(O-03)를 띄울지. OS 권한을 한 번도 묻지 않았고 '다음에 설정하기'를 누른 적 없을 때만
+// 이미 정해진 기기(업데이트 전 온보딩에서 답함 등)는 띄우지 않음 → 사용자가 고른 점검 알림 설정을 덮어쓰지 않음
+const SKIPPED_KEY = 'notification-sheet-skipped';
+export const shouldAskNotificationPermission = async () => {
+  try {
+    const { status } = await Notifications.getPermissionsAsync();
+    return status === 'undetermined' && (await AsyncStorage.getItem(SKIPPED_KEY)) === null;
+  } catch {
+    return false;
+  }
+};
+
+// '다음에 설정하기'. 다음 등록 때 다시 띄우지 않음 (마이페이지 알림 설정에서 켤 수 있음)
+export const skipNotificationPermission = () =>
+  AsyncStorage.setItem(SKIPPED_KEY, 'true').catch(() => {});

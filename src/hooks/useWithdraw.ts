@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { endSession } from '@/hooks/useSession';
 import { clearAccountData } from '@/lib/account';
 import { request } from '@/lib/request';
 
@@ -13,7 +14,7 @@ export const useWithdraw = () => {
     // 탈퇴가 끝난 뒤에만 기기에 남은 계정 데이터와 서버 데이터 캐시를 비움
     onSuccess: () => {
       clearAccountData();
-      client.clear();
+      endSession(client);
     },
   });
 };

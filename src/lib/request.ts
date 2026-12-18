@@ -76,7 +76,7 @@ const reissueOnce = () => {
 export const restoreSession = async () => (await reissueOnce()) !== null;
 
 // 저장한 액세스 토큰을 붙여 보내고, 401이면 토큰을 재발급해 한 번만 다시 보냄
-// shortcut: 앱 사용 중 재발급이 실패하면 에러만 던짐, 로그인 화면으로 보내는 건 기획 생기면
+// 재발급도 실패하면 401을 그대로 던짐 → queryClient가 게스트로 바꿈
 export const request = async <T>(path: string, options: RequestOptions = {}) => {
   try {
     return (await send(path, options, await authToken.getAccess())) as T;
