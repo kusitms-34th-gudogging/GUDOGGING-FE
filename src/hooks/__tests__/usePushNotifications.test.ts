@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getAnalytics } from '@react-native-firebase/analytics';
 import { QueryClient } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react-native';
@@ -32,6 +33,8 @@ let push: jest.SpyInstance;
 const SESSION = { 'POST /api/v1/auth/reissue': { accessToken: 'a2', refreshToken: 'r2' } };
 
 beforeEach(async () => {
+  // 설치 기록이 없으면 재설치로 보고 토큰을 지움 → 이미 쓰던 기기로
+  await AsyncStorage.setItem('app-installed', 'true');
   await authToken.save({ accessToken: 'a', refreshToken: 'r' });
   jest.mocked(Notifications.addNotificationResponseReceivedListener).mockImplementation((l) => {
     tap = l;
