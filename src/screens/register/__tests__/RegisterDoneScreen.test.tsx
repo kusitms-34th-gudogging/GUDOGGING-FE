@@ -132,28 +132,48 @@ it('등록 응답에 담긴, 서버가 저장한 구독으로 목록을 그린�
   expect(screen.queryByText('Netflix')).not.toBeOnTheScreen();
 });
 
-it('처음 구독을 등록해 알림 권한을 허용하면 결제 알림을 켠다', async () => {
-  jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue({
-    status: Notifications.PermissionStatus.UNDETERMINED,
-    granted: false,
-    canAskAgain: true,
-  } as Notifications.NotificationPermissionsStatus);
-  jest
-    .mocked(Notifications.requestPermissionsAsync)
-    .mockResolvedValue({ granted: true } as Notifications.NotificationPermissionsStatus);
-  const fetchSpy = mockApi({
-    'GET /api/v1/services': { services: TEST_SERVICES },
-    'PATCH /api/v1/notifications/settings': { paymentReminderEnabled: true },
-  });
-  await renderDoneFrom('/');
+describe('첫 등록 뒤 알림 안내 시트', () => {
+  afterEach(() => jest.clearAllMocks());
+  const undetermined = () =>
+    jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue({
+      status: Notifications.PermissionStatus.UNDETERMINED,
+      granted: false,
+      canAskAgain: true,
+    } as Notifications.NotificationPermissionsStatus);
 
-  await waitFor(() =>
-    expect(fetchSpy).toHaveBeenCalledWith(
-      'https://api.test/api/v1/notifications/settings',
-      expect.objectContaining({
-        method: 'PATCH',
-        body: JSON.stringify({ paymentReminderEnabled: true }),
-      }),
-    ),
-  );
+  it('시트에서 알림 받기를 누르면 OS 권한을 요청하고, 허용하면 결제 알림을 켠다', async () => {
+    undetermined();
+    jest
+      .mocked(Notifications.requestPermissionsAsync)
+      .mockResolvedValue({ granted: true } as Notifications.NotificationPermissionsStatus);
+    const fetchSpy = mockApi({
+      'GET /api/v1/services': { services: TEST_SERVICES },
+      'PATCH /api/v1/notifications/settings': { paymentReminderEnabled: true },
+    });
+    const { user } = await renderDoneFrom('/');
+
+    // 시트를 누르기 전에는 OS 팝업을 띄우지 않음
+    await user.press(await screen.findByTestId('notification-allow'));
+
+    expect(Notifications.requestPermissionsAsync).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://api.test/api/v1/notifications/settings',
+        expect.objectContaining({
+          method: 'PATCH',
+          body: JSON.stringify({ paymentReminderEnabled: true }),
+        }),
+      ),
+    );
+  });
+
+  it('다음에 설정하기를 누르면 OS 권한을 요청하지 않고 시트를 닫는다', async () => {
+    undetermined();
+    const { user } = await renderDoneFrom('/');
+
+    await user.press(await screen.findByTestId('notification-later'));
+
+    expect(Notifications.requestPermissionsAsync).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('notification-later')).not.toBeOnTheScreen();
+  });
 });
