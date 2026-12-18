@@ -7,8 +7,6 @@ import {
   CheckMonoAsset,
   ImageColorAsset,
   ImageMonoAsset,
-  MailColorAsset,
-  MailMonoAsset,
 } from '@/assets/graphics';
 import { Modal } from '@/components/common/Modal';
 import { OptionCard } from '@/components/common/OptionCard';
@@ -30,13 +28,14 @@ const METHODS = [
     asset: ImageColorAsset,
     monoAsset: ImageMonoAsset,
   },
-  {
-    method: 'gmail',
-    title: 'Gmail에서 불러오기',
-    description: '결제 메일에서 구독 정보를 찾아요.',
-    asset: MailColorAsset,
-    monoAsset: MailMonoAsset,
-  },
+  // shortcut: Gmail 등록은 임시로 숨김 (Figma A-01 지메일 등록 없음), 다시 열 때 주석 해제
+  // {
+  //   method: 'gmail',
+  //   title: 'Gmail에서 불러오기',
+  //   description: '결제 메일에서 구독 정보를 찾아요.',
+  //   asset: MailColorAsset,
+  //   monoAsset: MailMonoAsset,
+  // },
   {
     method: 'manual',
     title: '직접 등록하기',

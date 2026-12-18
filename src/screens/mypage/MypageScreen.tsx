@@ -8,7 +8,6 @@ import {
   BellColorAsset,
   CheckColorAsset,
   CheckupColorAsset,
-  MailColorAsset,
   ProfileColorAsset,
 } from '@/assets/graphics';
 import { ChevronRightIcon } from '@/assets/icons';
@@ -43,13 +42,14 @@ interface MenuItem {
 // 로그아웃은 이 화면의 확인 팝업을 열어서 화면 안에서 만듦
 const getSections = (openLogout: () => void): { title: string; items: MenuItem[] }[] => [
   {
-    title: '연동 및 알림',
+    // shortcut: Gmail 연동은 임시로 숨김 (Figma E-01 지메일 연동x), 다시 열 때 행과 섹션 이름 '연동 및 알림' 되돌림
+    title: '알림',
     items: [
-      {
-        title: 'Gmail 연동',
-        icon: assetSlot(MailColorAsset),
-        onPress: () => router.push('/mypage/gmail'),
-      },
+      // {
+      //   title: 'Gmail 연동',
+      //   icon: assetSlot(MailColorAsset),
+      //   onPress: () => router.push('/mypage/gmail'),
+      // },
       {
         title: '알림 설정',
         icon: assetSlot(BellColorAsset),

@@ -127,6 +127,7 @@ describe('HomeScreen', () => {
     expect(
       await screen.findByText('구독 점검 완료!\n이번 달 결제 일정을 확인해요'),
     ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: '구독 점검하기' })).not.toBeOnTheScreen();
     await user.press(screen.getByRole('button', { name: '캘린더 확인하기' }));
     expect(screen).toHavePathname('/calendar');
   });
@@ -174,13 +175,27 @@ describe('HomeScreen', () => {
     ).toHaveLength(3);
   });
 
-  it('점검 기록이 있어도 잘 안 쓰는 구독이 없으면 점검 유도 카드를 보여 준다', async () => {
+  it('점검 기록이 있어도 잘 안 쓰는 구독이 없고 점검할 구독이 남았으면 점검 유도 카드를 보여 준다', async () => {
     await renderHome(
-      home({ summary: subscribed, usage: { ...home().usage, hasCheckup: true, items: [] } }),
+      home({
+        summary: subscribed,
+        usage: { ...home().usage, hasCheckup: true, nudgeSubscriptionId: 'soon', items: [] },
+      }),
     );
 
     expect(await screen.findByRole('button', { name: '점검하러 가기' })).toBeOnTheScreen();
     expect(screen.queryByText(/원 결제$/)).not.toBeOnTheScreen();
+  });
+
+  it('점검할 구독도 잘 안 쓰는 구독도 없으면 내 구독 보러 가기 카드로 구독 관리에 간다', async () => {
+    const user = await renderHome(
+      home({ summary: subscribed, usage: { ...home().usage, hasCheckup: true } }),
+    );
+
+    const card = await screen.findByRole('button', { name: '내 구독 보러 가기' });
+    expect(screen.queryByRole('button', { name: '점검하러 가기' })).not.toBeOnTheScreen();
+    await user.press(card);
+    expect(screen).toHavePathname('/manage');
   });
 
   it('잘 안 쓰는 구독이 없으면 제목은 화살표 없이 눌리지도 않는다', async () => {
@@ -227,8 +242,13 @@ describe('HomeScreen', () => {
     expect(screen).toHavePathname('/manage/detail/netflix');
   });
 
-  it('구독 점검하기 화살표를 누르면 캘린더로 간다', async () => {
-    const user = await renderHome(home({ summary: subscribed }));
+  it('점검할 구독이 있으면 구독 점검하기 화살표를 누르면 캘린더로 간다', async () => {
+    const user = await renderHome(
+      home({
+        summary: subscribed,
+        upcomingPayments: [payment('netflix', '넷플릭스', '2026-10-30', 14)],
+      }),
+    );
 
     await user.press(await screen.findByRole('button', { name: '구독 점검하기' }));
     expect(screen).toHavePathname('/calendar');

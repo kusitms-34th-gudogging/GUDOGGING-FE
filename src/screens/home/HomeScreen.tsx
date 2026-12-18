@@ -2,7 +2,7 @@ import { router, useFocusEffect, useScrollToTop } from 'expo-router';
 import { useCallback, useEffect, useRef } from 'react';
 import { AppState, ScrollView, type ScrollViewInstance, View } from 'react-native';
 
-import { CalendarColorAsset, EditColorAsset } from '@/assets/graphics';
+import { AnalyzeColorAsset, CalendarColorAsset, EditColorAsset } from '@/assets/graphics';
 import { BellDotIcon, BellIcon } from '@/assets/icons';
 import { Badge } from '@/components/common/Badge';
 import { FloatingButton } from '@/components/common/FloatingButton';
@@ -166,11 +166,16 @@ export const HomeScreen = () => {
         ) : (
           <View className="gap-screen-x">
             <View className="gap-stack-md px-screen-x">
-              <SectionHeader
-                title="구독 점검하기"
-                showChevron
-                onPress={() => router.navigate('/calendar')}
-              />
+              {/* 점검 완료 카드가 뜨면 카드 버튼이 같은 곳으로 가서 제목은 화살표 없이 */}
+              {upcomingPayments.length === 0 ? (
+                <SectionHeader title="구독 점검하기" />
+              ) : (
+                <SectionHeader
+                  title="구독 점검하기"
+                  showChevron
+                  onPress={() => router.navigate('/calendar')}
+                />
+              )}
               {/* 이번 결제 주기에 아직 점검 안 한 구독만 서버가 내려 줌 (HOM-001). 다 점검했으면 완료 카드 (H-03.1) */}
               {upcomingPayments.length === 0 ? (
                 <StateCard
@@ -241,6 +246,19 @@ export const HomeScreen = () => {
                       />
                     ))}
                   </View>
+                </>
+              ) : usage.nudgeSubscriptionId === null ? (
+                <>
+                  {/* 점검할 구독이 없고 잘 안 쓰는 구독도 없음 (Figma H-03.2, 화살표 없음) */}
+                  <SectionHeader title="잘 안 쓰는 구독" />
+                  <StateCard
+                    title={'잘 쓰는 구독,\n더 싸게 쓰는 방법 확인해요'}
+                    buttonLabel="내 구독 보러 가기"
+                    Asset={AnalyzeColorAsset}
+                    // Figma H-03.2: 오른쪽으로 2 넘침
+                    assetRightClassName="-right-[2px]"
+                    onPress={() => router.navigate('/manage')}
+                  />
                 </>
               ) : (
                 <>
