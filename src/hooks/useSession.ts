@@ -1,19 +1,20 @@
 import { type QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
 
 import { identifyUser } from '@/lib/analytics';
-import { authToken } from '@/lib/authToken';
+import { authToken, clearTokensIfReinstalled } from '@/lib/authToken';
 import { markOnboardingSeen, onboardingQuery } from '@/lib/onboarding';
 import { restoreSession } from '@/lib/request';
 
 export const sessionKeys = { all: ['session'] as const };
 
-// 로그인 여부의 기준. 앱 실행 때 한 번 리프레시 토큰으로 재발급해 확인하고 (S-01)
+// 로그인 여부의 기준. 앱 실행 때 한 번 리프레시 토큰으로 재발급해 확인하고 (S-01). 재설치면 먼저 토큰을 지움
 // 로그인하면 useLogin이 true로, 로그아웃·탈퇴하면 false로 바꿈
 // retry false: 오프라인이면 재시도 대기 동안 빈 화면이 길어짐 → 바로 결과를 냄
 // 푸시 탭 처리(usePushNotifications)도 같은 확인 결과를 기다림 → 재발급은 한 번만
 export const sessionQuery = queryOptions({
   queryKey: sessionKeys.all,
   queryFn: async () => {
+    await clearTokensIfReinstalled();
     try {
       const ok = await restoreSession();
       // 로그인이 살아 있으면 GA user_id도 다시 설정 (업데이트 전부터 로그인해 있던 사용자)

@@ -56,7 +56,7 @@ E2E는 적게, 제품 핵심 가치를 지나는 **사용자 여정** 단위로 
 
 - 나타나는 요소는 `assertVisible`, 사라지는 요소는 `assertNotVisible` (둘 다 그 상태가 될 때까지 계속 확인)
 - **누르기·확인 전엔 항상 `extendedWaitUntil` + `timeout: 60000`**: `tapOn`(id·text) 앞에 같은 대상을 기다리고, 확인은 `assertVisible` 대신 이걸로. CI runner는 로컬보다 4~5배 느려 기본 대기(약 17초)를 자주 넘김 (2026-11-29 실행). 뜨는 즉시 넘어가서 빠른 환경에선 느려지지 않음
-- 좌표 탭(`point`)은 그 화면의 다른 요소를 먼저 기다림. OS 팝업처럼 늦게 뜰 수 있는 `optional` 탭은 `retry` 안에서 다음 화면 대기와 묶음 (`register-manual-shows-on-home`의 등록 완료 뒤 알림 팝업)
+- 좌표 탭(`point`)은 그 화면의 다른 요소를 먼저 기다림. 모달(`BottomSheet`)이 뜨면 아래 화면 요소는 안 보임 → 시트 안 요소를 기다림. OS 팝업처럼 늦게 뜰 수 있는 `optional` 탭은 `retry` 안에서 다음 화면 대기와 묶음 (`register-manual-shows-on-home`의 등록 완료 뒤 알림 팝업)
 - 움직이는 요소는 `waitForAnimationToEnd`, 탭이 안 먹히면 `tapOn`에 `retryTapIfNoChange: true`
 
 ## 파일 위치

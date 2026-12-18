@@ -416,14 +416,17 @@ describe('HomeScreen 게스트', () => {
 });
 
 // 앱을 다시 설치한 기존 사용자: 로그인은 남고 기기 알림 권한은 '아직 묻지 않음'으로 초기화됨
-describe('HomeScreen 알림 권한 다시 묻기', () => {
-  const setup = async (reminderOn: boolean, answer: boolean) => {
-    await AsyncStorage.clear();
+// 재설치한 기존 사용자: 로그인은 남고(재설치 로그아웃 전 버전) 기기 알림 권한은 초기화됨
+describe('HomeScreen 알림 안내 시트 (재설치한 기존 사용자)', () => {
+  const undetermined = () =>
     jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue({
       status: Notifications.PermissionStatus.UNDETERMINED,
       granted: false,
       canAskAgain: true,
     } as Notifications.NotificationPermissionsStatus);
+  const setup = async (subscriptionCount: number, answer = true) => {
+    await AsyncStorage.clear();
+    undetermined();
     // 답하면 기기 권한도 그 답으로 바뀜
     jest.mocked(Notifications.requestPermissionsAsync).mockImplementation(async () => {
       const answered = {
@@ -437,72 +440,81 @@ describe('HomeScreen 알림 권한 다시 묻기', () => {
       return answered;
     });
     const fetchSpy = mockApi({
-      'GET /api/v1/home': home(),
-      'GET /api/v1/notifications/settings': { paymentReminderEnabled: reminderOn },
-      'PATCH /api/v1/notifications/settings': { paymentReminderEnabled: false },
+      'GET /api/v1/home': home({ summary: { ...subscribed, subscriptionCount } }),
+      'POST /api/v1/notifications/tokens': null,
+      'PATCH /api/v1/notifications/settings': { paymentReminderEnabled: answer },
     });
     await renderRouter(
       { index: () => <HomeScreen />, notification: () => null },
       { initialUrl: '/', wrapper: createQueryWrapper() },
     );
     await screen.findByRole('button', { name: '알림' });
-    return fetchSpy;
+    return { fetchSpy, user: userEvent.setup({ advanceTimers: jest.advanceTimersByTime }) };
   };
-  const patches = (fetchSpy: jest.SpyInstance) =>
-    fetchSpy.mock.calls.filter(([, init]) => init?.method === 'PATCH');
+  const savedReminder = (fetchSpy: jest.SpyInstance) =>
+    fetchSpy.mock.calls
+      .filter(([, init]) => init?.method === 'PATCH')
+      .map(([, init]) => JSON.parse(String(init?.body)).paymentReminderEnabled);
   afterEach(() => jest.mocked(Notifications.requestPermissionsAsync).mockReset());
 
-  it('서버 점검 알림이 켜져 있는데 기기 권한을 묻지 않았으면 묻고, 거부하면 점검 알림을 끈다', async () => {
-    const fetchSpy = await setup(true, false);
+  it.each([
+    ['허용하면 점검 알림을 켠다', true],
+    ['거부하면 점검 알림을 끈다 (예전 ON이 남아 켜진 것처럼 보이지 않게)', false],
+  ])('%s', async (_, answer) => {
+    const { fetchSpy, user } = await setup(2, answer);
 
-    await waitFor(() => expect(Notifications.requestPermissionsAsync).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(patches(fetchSpy)).toHaveLength(1));
-    expect(patches(fetchSpy)[0][1]?.body).toBe(JSON.stringify({ paymentReminderEnabled: false }));
+    await user.press(await screen.findByTestId('notification-allow'));
+
+    expect(Notifications.requestPermissionsAsync).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(savedReminder(fetchSpy)).toEqual([answer]));
+    expect(screen.queryByTestId('notification-allow')).not.toBeOnTheScreen();
   });
 
-  it('허용하면 점검 알림은 켜진 그대로 둔다', async () => {
-    const fetchSpy = await setup(true, true);
+  it('다음에 설정하기를 누르면 OS 권한은 묻지 않고 점검 알림을 끈다', async () => {
+    const { fetchSpy, user } = await setup(2);
 
-    await waitFor(() => expect(Notifications.requestPermissionsAsync).toHaveBeenCalledTimes(1));
-    expect(patches(fetchSpy)).toHaveLength(0);
-  });
+    await user.press(await screen.findByTestId('notification-later'));
 
-  it('서버 점검 알림이 꺼져 있으면 묻지 않는다 (사용자가 끈 설정 존중)', async () => {
-    const fetchSpy = await setup(false, true);
-
-    await waitFor(() =>
-      expect(
-        fetchSpy.mock.calls.some(([url]) => String(url).endsWith('/notifications/settings')),
-      ).toBe(true),
-    );
     expect(Notifications.requestPermissionsAsync).not.toHaveBeenCalled();
+    await waitFor(() => expect(savedReminder(fetchSpy)).toEqual([false]));
+    expect(screen.queryByTestId('notification-later')).not.toBeOnTheScreen();
   });
 
-  it('기기 권한이 이미 정해졌으면 알림 설정을 조회하지 않는다 (홈에 올 때마다 요청하지 않게)', async () => {
+  it('점검 알림을 끄지 못했으면 다음에 앱으로 돌아올 때 다시 끈다', async () => {
+    const listeners: ((state: AppStateStatus) => void)[] = [];
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_, listener) => {
+      listeners.push(listener);
+      return { remove: jest.fn() };
+    });
+    const { fetchSpy, user } = await setup(2);
+    mockApi({ 'PATCH /api/v1/notifications/settings': apiError(500) });
+
+    await user.press(await screen.findByTestId('notification-later'));
+    await waitFor(() => expect(savedReminder(fetchSpy)).toEqual([false]));
+
+    mockApi({ 'PATCH /api/v1/notifications/settings': { paymentReminderEnabled: false } });
+    listeners.forEach((listener) => listener('active'));
+
+    await waitFor(() => expect(savedReminder(fetchSpy)).toEqual([false, false]));
+  });
+
+  it('구독이 없으면 띄우지 않는다 (첫 등록 뒤 등록 완료 화면에서 물음)', async () => {
+    await setup(0);
+
+    expect(await screen.findByText('아직 등록된 구독이 없어요')).toBeOnTheScreen();
+    expect(screen.queryByTestId('notification-allow')).not.toBeOnTheScreen();
+  });
+
+  it('기기 권한이 이미 정해졌으면 띄우지 않는다', async () => {
     await AsyncStorage.clear();
     jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue({
       status: Notifications.PermissionStatus.GRANTED,
       granted: true,
       canAskAgain: false,
     } as Notifications.NotificationPermissionsStatus);
-    const fetchSpy = mockApi({
-      'GET /api/v1/home': home(),
-      'POST /api/v1/notifications/tokens': null,
-    });
-    await renderRouter(
-      { index: () => <HomeScreen /> },
-      { initialUrl: '/', wrapper: createQueryWrapper() },
-    );
-    await screen.findByRole('button', { name: '알림' });
+    await renderHome(home({ summary: subscribed }));
 
-    // 권한이 있으면 토큰 등록까지 감 → 그 뒤에 설정 조회가 없었는지 확인
-    await waitFor(() =>
-      expect(
-        fetchSpy.mock.calls.some(([url]) => String(url).endsWith('/notifications/tokens')),
-      ).toBe(true),
-    );
-    expect(
-      fetchSpy.mock.calls.some(([url]) => String(url).endsWith('/notifications/settings')),
-    ).toBe(false);
+    expect(await screen.findByText('2개 구독 중이에요')).toBeOnTheScreen();
+    expect(screen.queryByTestId('notification-allow')).not.toBeOnTheScreen();
   });
 });
