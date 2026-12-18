@@ -60,7 +60,8 @@ export const homeHandlers = [
         .map(payment),
       usage: {
         hasCheckup: db.checkups.length > 0,
-        nudgeSubscriptionId: active.find((s) => !s.isSteady)?.subscriptionId ?? null,
+        nudgeSubscriptionId:
+          active.find((s) => !s.isSteady && !checkedThisCycle(s))?.subscriptionId ?? null,
         unusedCount: unused.length,
         monthlyAmount: unusedMonthly,
         yearlyAmount: unusedMonthly * 12,

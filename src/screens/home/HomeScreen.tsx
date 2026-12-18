@@ -4,7 +4,7 @@ import { router, useFocusEffect, useScrollToTop } from 'expo-router';
 import { useCallback, useEffect, useRef } from 'react';
 import { AppState, ScrollView, type ScrollViewInstance, View } from 'react-native';
 
-import { CalendarColorAsset, EditColorAsset } from '@/assets/graphics';
+import { AnalyzeColorAsset, CalendarColorAsset, EditColorAsset } from '@/assets/graphics';
 import { BellDotIcon, BellIcon } from '@/assets/icons';
 import { Badge } from '@/components/common/Badge';
 import { FloatingButton } from '@/components/common/FloatingButton';
@@ -255,6 +255,19 @@ export const HomeScreen = () => {
                       />
                     ))}
                   </View>
+                </>
+              ) : usage.nudgeSubscriptionId === null ? (
+                <>
+                  {/* 점검할 구독이 없고 잘 안 쓰는 구독도 없음 (Figma H-03.2, 화살표 없음) */}
+                  <SectionHeader title="잘 안 쓰는 구독" />
+                  <StateCard
+                    title={'잘 쓰는 구독,\n더 싸게 쓰는 방법 확인해요'}
+                    buttonLabel="내 구독 보러 가기"
+                    Asset={AnalyzeColorAsset}
+                    // Figma H-03.2: 오른쪽으로 2 넘침
+                    assetRightClassName="-right-[2px]"
+                    onPress={() => router.navigate('/manage')}
+                  />
                 </>
               ) : (
                 <>
