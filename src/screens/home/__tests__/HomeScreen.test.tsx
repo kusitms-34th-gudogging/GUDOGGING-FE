@@ -480,6 +480,24 @@ describe('HomeScreen 알림 안내 시트 (재설치한 기존 사용자)', () =
     expect(screen.queryByTestId('notification-later')).not.toBeOnTheScreen();
   });
 
+  it('점검 알림을 끄지 못했으면 다음에 앱으로 돌아올 때 다시 끈다', async () => {
+    const listeners: ((state: AppStateStatus) => void)[] = [];
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_, listener) => {
+      listeners.push(listener);
+      return { remove: jest.fn() };
+    });
+    const { fetchSpy, user } = await setup(2);
+    mockApi({ 'PATCH /api/v1/notifications/settings': apiError(500) });
+
+    await user.press(await screen.findByTestId('notification-later'));
+    await waitFor(() => expect(savedReminder(fetchSpy)).toEqual([false]));
+
+    mockApi({ 'PATCH /api/v1/notifications/settings': { paymentReminderEnabled: false } });
+    listeners.forEach((listener) => listener('active'));
+
+    await waitFor(() => expect(savedReminder(fetchSpy)).toEqual([false, false]));
+  });
+
   it('구독이 없으면 띄우지 않는다 (첫 등록 뒤 등록 완료 화면에서 물음)', async () => {
     await setup(0);
 

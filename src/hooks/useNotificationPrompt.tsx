@@ -25,8 +25,8 @@ export const useNotificationPrompt = () => {
 
   const save = (on: boolean) =>
     saveSettings({ paymentReminderEnabled: on }).catch(() =>
-      // ON 저장에 실패하면 권한을 반영 안 한 것으로 기록 → 홈에서 다시 ON 저장 시도
-      on ? rememberNotificationPermission(false) : undefined,
+      // 저장에 실패하면 반대 값을 반영한 것으로 기록 → 홈에서 권한이 바뀐 것으로 보고 다시 저장
+      rememberNotificationPermission(!on),
     );
 
   const allow = async () => {
