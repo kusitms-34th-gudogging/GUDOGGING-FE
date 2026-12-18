@@ -2,11 +2,15 @@ import { MutationCache, onlineManager, QueryCache, QueryClient } from '@tanstack
 import * as Network from 'expo-network';
 
 import { endSession } from '@/hooks/useSession';
+import { clearAccountData } from '@/lib/account';
 import { ApiError } from '@/lib/request';
 
 // request()가 401을 던지면 재발급까지 실패한 것 (리프레시 토큰 만료 → request가 토큰은 이미 지움) → 게스트로
+// 로그아웃처럼 기기에 남은 계정 데이터(작성 중이던 등록·점검)도 비움 → 다음에 다른 계정으로 로그인해도 이전 초안이 안 뜸
 const onError = (error: Error) => {
-  if (error instanceof ApiError && error.status === 401) endSession(queryClient);
+  if (!(error instanceof ApiError && error.status === 401)) return;
+  void clearAccountData();
+  endSession(queryClient);
 };
 
 export const queryClient = new QueryClient({

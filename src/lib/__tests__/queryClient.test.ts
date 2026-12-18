@@ -1,3 +1,4 @@
+import { useRegisterDraft } from '@/hooks/useRegisterDraft';
 import { sessionKeys } from '@/hooks/useSession';
 import { authToken } from '@/lib/authToken';
 import { queryClient } from '@/lib/queryClient';
@@ -11,9 +12,10 @@ afterEach(() => {
   queryClient.clear();
 });
 
-it('앱 사용 중 토큰 재발급까지 실패(401)하면 게스트로 바뀐다', async () => {
+it('앱 사용 중 토큰 재발급까지 실패(401)하면 게스트로 바뀌고 작성 중이던 등록 초안을 비운다', async () => {
   await authToken.save({ accessToken: 'expired', refreshToken: 'expired' });
   queryClient.setQueryData(sessionKeys.all, true);
+  useRegisterDraft.setState({ selectedIds: ['netflix'] });
   mockApi({ 'GET /api/v1/home': apiError(401), 'POST /api/v1/auth/reissue': apiError(401) });
 
   await queryClient
@@ -26,6 +28,7 @@ it('앱 사용 중 토큰 재발급까지 실패(401)하면 게스트로 바뀐�
     .catch(() => {});
 
   expect(queryClient.getQueryData(sessionKeys.all)).toBe(false);
+  expect(useRegisterDraft.getState().selectedIds).toEqual([]);
 });
 
 it('401이 아닌 실패는 로그인 상태를 유지한다', async () => {
