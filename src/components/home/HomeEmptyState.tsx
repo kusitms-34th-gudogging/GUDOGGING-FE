@@ -21,7 +21,7 @@ export const HomeEmptyState = ({ onRegister }: HomeEmptyStateProps) => (
           {'구독을 등록하면 결제일과 지출을\n한눈에 확인할 수 있어요'}
         </Text>
       </View>
-      <Button size="sm" label="구독 등록하기" onPress={onRegister} />
+      <Button size="sm" label="구독 등록하기" onPress={onRegister} testID="home-empty-register" />
     </View>
   </View>
 );

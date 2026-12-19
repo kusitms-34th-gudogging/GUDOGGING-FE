@@ -1,6 +1,6 @@
 import { router, useScrollToTop } from 'expo-router';
 import { type ComponentType, Fragment, useRef, useState } from 'react';
-import { ScrollView, type ScrollViewInstance, View } from 'react-native';
+import { Pressable, ScrollView, type ScrollViewInstance, View } from 'react-native';
 import type { SvgProps } from 'react-native-svg';
 
 import {
@@ -8,7 +8,6 @@ import {
   BellColorAsset,
   CheckColorAsset,
   CheckupColorAsset,
-  MailColorAsset,
   ProfileColorAsset,
 } from '@/assets/graphics';
 import { ChevronRightIcon } from '@/assets/icons';
@@ -20,6 +19,8 @@ import { TopBar } from '@/components/common/TopBar';
 import { openPolicy } from '@/constants/policy';
 import { useLogout } from '@/hooks/useLogout';
 import { useMe } from '@/hooks/useMe';
+import { useRequireLogin } from '@/hooks/useRequireLogin';
+import { useIsLoggedIn } from '@/hooks/useSession';
 
 // ListItem 왼쪽 아이콘 슬롯은 28, Figma는 그 안에 24 에셋을 가운데 둠
 const assetSlot = (Asset: ComponentType<SvgProps>) =>
@@ -41,13 +42,14 @@ interface MenuItem {
 // 로그아웃은 이 화면의 확인 팝업을 열어서 화면 안에서 만듦
 const getSections = (openLogout: () => void): { title: string; items: MenuItem[] }[] => [
   {
-    title: '연동 및 알림',
+    // shortcut: Gmail 연동은 임시로 숨김 (Figma E-01 지메일 연동x), 다시 열 때 행과 섹션 이름 '연동 및 알림' 되돌림
+    title: '알림',
     items: [
-      {
-        title: 'Gmail 연동',
-        icon: assetSlot(MailColorAsset),
-        onPress: () => router.push('/mypage/gmail'),
-      },
+      // {
+      //   title: 'Gmail 연동',
+      //   icon: assetSlot(MailColorAsset),
+      //   onPress: () => router.push('/mypage/gmail'),
+      // },
       {
         title: '알림 설정',
         icon: assetSlot(BellColorAsset),
@@ -84,8 +86,36 @@ const getSections = (openLogout: () => void): { title: string; items: MenuItem[]
   },
 ];
 
+// E-01.1 게스트: 회원가입하기만. 누르면 로그인 시트, 로그인하면 이 화면이 계정 메뉴로 바뀜
+const GuestMypage = () => {
+  const { requireLogin, loginSheet } = useRequireLogin();
+  return (
+    <View className="pt-safe flex-1 bg-bg-default">
+      <TopBar title="마이페이지" showAction1={false} showAction2={false} />
+      <Pressable
+        testID="mypage-signup"
+        accessibilityRole="button"
+        onPress={() => requireLogin(undefined, 'mypage')}
+        className="flex-row items-center justify-between px-screen-x py-inset-sm active:opacity-pressed"
+      >
+        <View className="flex-1 pl-inline-xs">
+          <Text className="text-text-primary text-body1-semibold">회원가입하기</Text>
+          <Text className="text-text-secondary text-caption1-regular">
+            이미 계정이 있다면 로그인해 주세요.
+          </Text>
+        </View>
+        <ChevronRightIcon className="size-icon-list text-icon-primary" />
+      </Pressable>
+      <ToastOutlet placement="aboveTabBar" />
+      {loginSheet}
+    </View>
+  );
+};
+
+export const MypageScreen = () => (useIsLoggedIn() ? <AccountMypage /> : <GuestMypage />);
+
 // 계정 정보를 못 불러와도 메뉴는 쓸 수 있게 계정 칸만 비워 둠
-export const MypageScreen = () => {
+const AccountMypage = () => {
   const scrollRef = useRef<ScrollViewInstance>(null);
   useScrollToTop(scrollRef);
   const { data: me } = useMe();
@@ -93,9 +123,13 @@ export const MypageScreen = () => {
   const [logoutOpen, setLogoutOpen] = useState(false);
   const sections = getSections(() => setLogoutOpen(true));
 
-  // 서버 세션을 끝내고 기기 토큰·계정 데이터 캐시를 비운 뒤 로그인 화면으로 (실패해도 기기에선 로그아웃)
+  // 서버 세션을 끝내고 기기 토큰·계정 데이터 캐시를 비운 뒤 게스트 홈으로 (실패해도 기기에선 로그아웃)
+  // 로그아웃되면 이 화면이 게스트 마이페이지로 바뀌어 사라짐 → mutate 콜백은 안 불릴 수 있어 Promise로 이동
   const logout = () =>
-    logoutMutation.mutate(undefined, { onSettled: () => router.replace('/login') });
+    void logoutMutation
+      .mutateAsync()
+      .catch(() => {})
+      .finally(() => router.navigate('/'));
 
   return (
     <View className="pt-safe flex-1 bg-bg-default">

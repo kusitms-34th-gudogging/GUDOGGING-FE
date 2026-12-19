@@ -1,4 +1,4 @@
-# 로그아웃: 마이페이지 → 로그아웃 → 로그인 화면
+# 로그아웃: 마이페이지 → 로그아웃 → 게스트 홈 → 마이페이지는 다시 로그인 요청
 appId: com.subscribers.gudogging
 onFlowStart:
   - runScript: subflows/reset-mock.js
@@ -22,6 +22,18 @@ onFlowStart:
     timeout: 60000
 - tapOn:
     id: 'mypage-logout-confirm'
+- extendedWaitUntil:
+    visible:
+      id: 'home-screen'
+    timeout: 60000
+- tapOn:
+    id: 'tab-mypage' # 게스트면 회원가입하기만 있는 마이페이지
+- extendedWaitUntil:
+    visible:
+      id: 'mypage-signup'
+    timeout: 60000
+- tapOn:
+    id: 'mypage-signup' # 로그인 바텀시트
 - extendedWaitUntil:
     visible:
       id: 'login-apple'

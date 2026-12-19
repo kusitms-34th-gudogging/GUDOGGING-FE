@@ -13,6 +13,7 @@ interface SubscriptionParams {
 }
 
 interface AnalyticsEvents {
+  // 'onboarding': 게스트 모드(#124)로 온보딩 구독 등록 단계를 안 써서 현재 보내는 곳 없음. 삭제 확정 시 함께 제거
   reg_start: { method: RegisterMethod; entry_point: 'onboarding' | 'home' | 'list' };
   reg_import_result: {
     method: Exclude<RegisterMethod, 'manual'>;
@@ -36,7 +37,14 @@ interface AnalyticsEvents {
   };
   // GA 맞춤 측정기준은 문자열로 보는 게 편해서 'true'·'false'
   steady_toggle: SubscriptionParams & { enabled: 'true' | 'false' };
+  // 로그인 전(게스트)으로 홈을 봄. 탭으로 돌아올 때마다
+  guest_home_view: Record<string, never>;
+  // 게스트가 계정이 필요한 행동을 눌러 로그인 화면으로 감
+  login_prompt: { prompt_from: LoginPromptFrom };
 }
+
+// 로그인을 요청한 행동. 점검은 등록한 구독이 있어야 들어갈 수 있어 게스트에겐 없음
+export type LoginPromptFrom = 'register' | 'notification' | 'mypage';
 
 // 점검 진입 경로. 화면 이동 때 ?from=으로 넘김
 export type CheckEntry = 'push' | 'home' | 'detail';

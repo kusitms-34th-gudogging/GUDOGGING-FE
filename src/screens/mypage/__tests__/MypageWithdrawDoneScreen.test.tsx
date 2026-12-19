@@ -13,12 +13,11 @@ jest.mock('@shopify/react-native-skia', () => ({
   vec: (x: number, y: number) => ({ x, y }),
 }));
 
-test('확인을 누르면 로그인 화면만 남기고 이전 계정 화면으로 돌아갈 수 없다', async () => {
+test('확인을 누르면 게스트 홈만 남기고 이전 계정 화면으로 돌아갈 수 없다', async () => {
   await renderRouter({
     index: () => null,
     'mypage/withdraw': () => null,
     'mypage/withdraw-done': MypageWithdrawDoneScreen,
-    login: () => null,
   });
   // 실패 후 재시도로 탈퇴한 경우: 마이페이지 → 탈퇴 → 완료
   await act(() => router.push('/mypage/withdraw'));
@@ -26,6 +25,6 @@ test('확인을 누르면 로그인 화면만 남기고 이전 계정 화면으�
 
   await userEvent.press(screen.getByRole('button', { name: '확인' }));
 
-  expect(screen).toHavePathname('/login');
+  expect(screen).toHavePathname('/');
   expect(router.canGoBack()).toBe(false);
 });

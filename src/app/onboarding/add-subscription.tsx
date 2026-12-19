@@ -1,3 +1,4 @@
+// 미사용(#124 게스트 모드): 온보딩에서 구독 등록·알림 권한 단계를 뺐음. 삭제 확정 전까지 보관
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Linking } from 'react-native';
 

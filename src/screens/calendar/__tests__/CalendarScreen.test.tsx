@@ -10,9 +10,6 @@ import {
 import { createQueryWrapper } from '@/lib/testing';
 import { CalendarScreen } from '@/screens/calendar/CalendarScreen';
 
-// 시트 애니메이션·제스처는 네이티브라 라이브러리 mock으로 내용만 렌더
-jest.mock('@gorhom/bottom-sheet', () => jest.requireActual('@gorhom/bottom-sheet/mock'));
-
 const pay = (id: string, name: string, amount: number, paymentMethod = 'APP_STORE') => ({
   subscriptionId: id,
   serviceName: name,
@@ -53,8 +50,8 @@ const mockCalendar = () =>
     return new Response(JSON.stringify({ code: 200, data }));
   });
 
-const Providers = () => {
-  const QueryWrapper = createQueryWrapper();
+const Providers = (loggedIn = true) => {
+  const QueryWrapper = createQueryWrapper({ loggedIn });
   const Wrapper = ({ children }: { children: ReactNode }) => (
     <QueryWrapper>
       <GestureHandlerRootView>{children}</GestureHandlerRootView>
@@ -243,4 +240,12 @@ it('불러오지 못하면 다시 시도로 다시 요청한다', async () => {
   await user.press(await screen.findByRole('button', { name: '다시 시도' }));
 
   expect(await screen.findByText('이번 달 결제 합계 142,400원')).toBeOnTheScreen();
+});
+
+it('게스트는 API를 부르지 않고 결제 없는 달로 보여 준다', async () => {
+  await renderRouter({ index: CalendarScreen }, { initialUrl: '/', wrapper: Providers(false) });
+
+  expect(await screen.findByText('이번 달 결제 합계 0원')).toBeOnTheScreen();
+  expect(screen.getByText(/결제 예정인 구독이 없어요/)).toBeOnTheScreen();
+  expect(globalThis.fetch).not.toHaveBeenCalled();
 });

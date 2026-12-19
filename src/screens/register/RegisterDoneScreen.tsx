@@ -18,6 +18,7 @@ import { TopBar } from '@/components/common/TopBar';
 import { FadeScrollView } from '@/components/register/FadeScrollView';
 import { serviceLogo } from '@/constants/services';
 import { type CreatedSubscriptions, createSubscriptionsKey } from '@/hooks/useCreateSubscriptions';
+import { useNotificationPrompt } from '@/hooks/useNotificationPrompt';
 import { useRegisterDraft } from '@/hooks/useRegisterDraft';
 import { CYCLE_UNIT, PAID_AT_OF } from '@/utils/apiCodes';
 import { parseDate } from '@/utils/date';
@@ -50,6 +51,9 @@ export const RegisterDoneScreen = () => {
   useEffect(() => {
     useRegisterDraft.getState().reset();
   }, []);
+  // 첫 구독 등록이 끝나면 알림 안내 시트(온보딩 O-03)부터 띄움
+  const { ask, notificationSheet } = useNotificationPrompt();
+  useEffect(ask, [ask]);
   // 구독 관리 탭(M-01·M-02)에서 들어왔으면 거기로, 그 외(홈·온보딩)는 홈 H-02로 (설계서)
   // 들어온 시점의 탭으로 판단 (이후 렌더에선 탭 상태가 다시 그려지며 바뀔 수 있음)
   const tabs = findTabs(useRootNavigationState());
@@ -150,6 +154,7 @@ export const RegisterDoneScreen = () => {
       <View className="pb-safe px-screen-x">
         <Cta testID="register-done" label="확인" onPress={finish} className="mb-[14px]" />
       </View>
+      {notificationSheet}
     </View>
   );
 };

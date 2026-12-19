@@ -29,6 +29,7 @@ import {
 } from '@/components/manage/ManageSkeleton';
 import { serviceLogo } from '@/constants/services';
 import { useDeleteSubscriptions } from '@/hooks/useDeleteSubscriptions';
+import { useRequireLogin } from '@/hooks/useRequireLogin';
 import { useRowSnap } from '@/hooks/useRowSnap';
 import { type SubscriptionSort, useSubscriptions } from '@/hooks/useSubscriptions';
 import { useToast } from '@/hooks/useToast';
@@ -134,6 +135,8 @@ export const ManageScreen = () => {
     [sortOpen],
   );
   const { data, isError, refetch, isPlaceholderData } = useSubscriptions(tab, sort);
+  // 게스트는 빈 상태라 구독 등록에서 로그인 요청
+  const { requireLogin, loginSheet } = useRequireLogin();
   const deleteSubscriptions = useDeleteSubscriptions();
   const { show } = useToast();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -229,13 +232,13 @@ export const ManageScreen = () => {
               관리 중인 구독이 없어요
             </Text>
             <Text className="text-center text-text-secondary text-body3-regular">
-              {'스크린샷, Gmail, 직접 입력으로\n구독을 등록할 수 있어요'}
+              {'스크린샷, 직접 입력으로\n구독을 등록할 수 있어요'}
             </Text>
           </View>
           <Button
             size="sm"
             label="구독 등록하기"
-            onPress={() => router.push('/register?from=list')}
+            onPress={() => requireLogin('/register?from=list', 'register')}
           />
         </View>
       ) : (
@@ -345,6 +348,7 @@ export const ManageScreen = () => {
       )}
       {/* 토스트는 탭바 위 12 (Figma M-02.2.1). + 버튼과 겹치면 토스트가 위 */}
       <ToastOutlet placement="aboveTabBar" />
+      {loginSheet}
       {/* 탭바 위 18에 + 버튼. 구독이 없거나 삭제 선택 중이면 숨김 (설계서 M-02.2) */}
       <View pointerEvents="box-none" className="pb-safe absolute inset-x-0 bottom-0">
         <View pointerEvents="box-none" className="mb-[74px] items-end px-screen-x">
@@ -353,7 +357,7 @@ export const ManageScreen = () => {
           ) : (
             <FloatingButton
               accessibilityLabel="구독 추가"
-              onPress={() => router.push('/register?from=list')}
+              onPress={() => requireLogin('/register?from=list', 'register')}
             />
           )}
         </View>

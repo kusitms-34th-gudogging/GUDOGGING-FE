@@ -1,6 +1,7 @@
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
-import { act, renderHook } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 import * as AppleAuthentication from 'expo-apple-authentication';
+import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 
 import { LoginCanceledError, useLogin } from '@/hooks/useLogin';
@@ -19,6 +20,7 @@ beforeEach(() => {
   });
 });
 
+jest.mock('expo-notifications');
 jest.mock('expo-apple-authentication', () => ({
   ...jest.requireActual('expo-apple-authentication'),
   signInAsync: jest.fn(),
@@ -37,24 +39,17 @@ const mockAppleSignIn = (fullName: AppleAuthentication.AppleAuthenticationFullNa
     state: null,
   });
 
-it.each([true, false])(
-  '고른 소셜 계정으로 로그인해 토큰을 저장하고, 처음 가입인지(%s) 돌려준다',
-  async (isNewUser) => {
-    mockApi({
-      'POST /api/v1/auth/google': { accessToken: 'access', refreshToken: 'refresh', isNewUser },
-    });
-    const { result } = await renderHook(() => useLogin(), { wrapper: createQueryWrapper() });
+it('고른 소셜 계정으로 로그인해 토큰을 저장한다', async () => {
+  mockApi({
+    'POST /api/v1/auth/google': { accessToken: 'access', refreshToken: 'refresh', isNewUser: true },
+  });
+  const { result } = await renderHook(() => useLogin(), { wrapper: createQueryWrapper() });
 
-    let returned: boolean | undefined;
-    await act(async () => {
-      returned = await result.current.mutateAsync('google');
-    });
+  await act(() => result.current.mutateAsync('google'));
 
-    expect(returned).toBe(isNewUser);
-    expect(await SecureStore.getItemAsync('accessToken')).toBe('access');
-    expect(await SecureStore.getItemAsync('refreshToken')).toBe('refresh');
-  },
-);
+  expect(await SecureStore.getItemAsync('accessToken')).toBe('access');
+  expect(await SecureStore.getItemAsync('refreshToken')).toBe('refresh');
+});
 
 it.each([
   ['google', ['idToken']],
@@ -130,4 +125,30 @@ it('Apple 로그인 창을 닫으면 서버에 요청하지 않고 취소로 끝
 
   expect(error).toBeInstanceOf(LoginCanceledError);
   expect(fetchSpy).not.toHaveBeenCalled();
+});
+
+// 이 기기에서 이미 알림을 허용했으면 첫 등록 뒤 권한 요청이 건너뛰어짐 → 새 계정의 점검 알림(서버 기본 OFF)을 로그인 때 켬
+it.each([
+  ['새 계정이고 알림이 허용돼 있으면 점검 알림을 켠다', true, true, 1],
+  ['기존 계정이면 사용자가 고른 알림 설정을 건드리지 않는다', false, true, 0],
+  ['새 계정이어도 알림이 허용돼 있지 않으면 켜지 않는다', true, false, 0],
+])('%s', async (_, isNewUser, granted, saves) => {
+  jest
+    .mocked(Notifications.getPermissionsAsync)
+    .mockResolvedValue({ granted } as Notifications.NotificationPermissionsStatus);
+  const fetchSpy = mockApi({
+    'POST /api/v1/auth/google': { accessToken: 'a', refreshToken: 'r', isNewUser },
+    'POST /api/v1/notifications/tokens': null,
+    'PATCH /api/v1/notifications/settings': { paymentReminderEnabled: true },
+  });
+  const { result } = await renderHook(() => useLogin(), { wrapper: createQueryWrapper() });
+
+  await act(() => result.current.mutateAsync('google'));
+
+  const settingsCalls = () =>
+    fetchSpy.mock.calls.filter(([url]) => String(url).endsWith('/notifications/settings'));
+  await waitFor(() => expect(settingsCalls()).toHaveLength(saves));
+  if (saves) {
+    expect(settingsCalls()[0][1]?.body).toBe(JSON.stringify({ paymentReminderEnabled: true }));
+  }
 });

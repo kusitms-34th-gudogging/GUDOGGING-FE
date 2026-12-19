@@ -438,3 +438,20 @@ describe('ManageScreen', () => {
     expect(await screen.findByText('빠른 결제를 삭제했어요')).toBeOnTheScreen();
   });
 });
+
+describe('ManageScreen 게스트', () => {
+  it('API를 부르지 않고 빈 상태를 보여 주며, 구독 등록하기는 로그인을 요청한다', async () => {
+    const fetchSpy = mockApi({});
+    await renderRouter(
+      { _layout: ToastLayout, index: () => <ManageScreen /> },
+      { initialUrl: '/', wrapper: createQueryWrapper({ loggedIn: false }) },
+    );
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+    await user.press(await screen.findByRole('button', { name: '구독 등록하기' }));
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(screen).toHavePathname('/');
+    expect(screen.getByText('로그인하고 구독을 관리해요')).toBeOnTheScreen();
+  });
+});

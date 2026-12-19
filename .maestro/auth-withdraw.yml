@@ -1,4 +1,4 @@
-# 회원 탈퇴: 마이페이지 → 탈퇴 → 완료 → 로그인 화면 → 다시 로그인하면 신규 가입(온보딩)
+# 회원 탈퇴: 마이페이지 → 탈퇴 → 완료 → 게스트 홈 → 마이페이지에서 다시 로그인하면 신규 가입으로 마이페이지
 appId: com.subscribers.gudogging
 onFlowStart:
   - runScript: subflows/reset-mock.js
@@ -36,13 +36,24 @@ onFlowStart:
     id: 'withdraw-done'
 - extendedWaitUntil:
     visible:
+      id: 'home-screen'
+    timeout: 60000
+- tapOn:
+    id: 'tab-mypage' # 게스트면 회원가입하기만 있는 마이페이지
+- extendedWaitUntil:
+    visible:
+      id: 'mypage-signup'
+    timeout: 60000
+- tapOn:
+    id: 'mypage-signup' # 로그인 바텀시트
+- extendedWaitUntil:
+    visible:
       id: 'login-apple'
     timeout: 60000
 - tapOn:
     id: 'login-apple'
-# 계정이 지워졌으면 다시 로그인할 때 신규 가입으로 온보딩부터
-# CI runner에선 로그인 → 온보딩 전환이 기본 대기를 넘길 때가 있음
+# 계정이 지워졌으면 신규 가입. 소개는 이미 본 기기라 다시 나오지 않고 요청했던 마이페이지로
 - extendedWaitUntil:
     visible:
-      id: 'onboarding-next'
+      id: 'mypage-logout'
     timeout: 60000

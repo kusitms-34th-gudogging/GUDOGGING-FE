@@ -8,7 +8,7 @@ paths:
 
 ## 데이터
 
-- 컴포넌트에서 API 호출 금지. 화면이 API 훅(`src/hooks/`)을 호출하고 로딩·에러 UI를 그린 뒤 결과를 props로 넘김
+- 화면이 API 훅(`src/hooks/`)을 호출하고 로딩·에러 UI를 그린 뒤 결과를 props로 넘김
 - 도메인 타입을 props로 받는 건 허용 (`subscription: Subscription`)
 - 타입은 중복 정의하지 않고 가져와서 확장
 

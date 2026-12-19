@@ -1,8 +1,8 @@
-import { router, useScrollToTop } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { router, useFocusEffect, useScrollToTop } from 'expo-router';
+import { useCallback, useEffect, useRef } from 'react';
 import { AppState, ScrollView, type ScrollViewInstance, View } from 'react-native';
 
-import { CalendarColorAsset, EditColorAsset } from '@/assets/graphics';
+import { AnalyzeColorAsset, CalendarColorAsset, EditColorAsset } from '@/assets/graphics';
 import { BellDotIcon, BellIcon } from '@/assets/icons';
 import { Badge } from '@/components/common/Badge';
 import { FloatingButton } from '@/components/common/FloatingButton';
@@ -19,8 +19,12 @@ import { ServiceCard } from '@/components/home/ServiceCard';
 import { StateCard } from '@/components/home/StateCard';
 import { serviceLogo } from '@/constants/services';
 import { useHome } from '@/hooks/useHome';
+import { useNotificationPrompt } from '@/hooks/useNotificationPrompt';
 import { useRegisterPushToken } from '@/hooks/useRegisterPushToken';
+import { useRequireLogin } from '@/hooks/useRequireLogin';
+import { useIsLoggedIn } from '@/hooks/useSession';
 import { useUpdateNotificationSettings } from '@/hooks/useUpdateNotificationSettings';
+import { track } from '@/lib/analytics';
 import { notificationPermissionChange, rememberNotificationPermission } from '@/lib/notifications';
 import { cn } from '@/utils/cn';
 import { dDayLabel, parseDate } from '@/utils/date';
@@ -32,17 +36,28 @@ const dateLabel = (date: string) => {
 };
 
 // H-01 홈 (등록된 구독 없음) · H-02 홈 (구독 있음) · H-03 홈 (점검 유도)
+// 게스트(로그인 전)는 H-01과 같은 빈 상태, 구독 등록·알림을 누르면 로그인 요청
 export const HomeScreen = () => {
   const scrollRef = useRef<ScrollViewInstance>(null);
   useScrollToTop(scrollRef);
   const { data, isError, refetch } = useHome();
+  const loggedIn = useIsLoggedIn();
+  const { requireLogin, loginSheet } = useRequireLogin();
   const registerPushToken = useRegisterPushToken().mutate;
   const saveSettings = useUpdateNotificationSettings().mutate;
   const today = new Date();
 
   // 홈에 올 때마다 푸시 토큰 등록·갱신 (권한 없으면 훅이 건너뜀). 실패해도 화면엔 영향 없음
   // 기기 설정에서 알림 권한을 바꾸고 돌아오면 점검 알림도 맞춤 (허용 → ON, 거부 → OFF)
+  useFocusEffect(
+    useCallback(() => {
+      if (!loggedIn) track('guest_home_view', {});
+    }, [loggedIn]),
+  );
+
+  // 게스트는 서버에 저장할 계정이 없어 건너뜀 (로그인하면 다시 돎)
   useEffect(() => {
+    if (!loggedIn) return;
     const sync = async () => {
       registerPushToken();
       const granted = await notificationPermissionChange();
@@ -59,7 +74,17 @@ export const HomeScreen = () => {
       if (state === 'active') void sync();
     });
     return () => sub.remove();
-  }, [registerPushToken, saveSettings]);
+  }, [loggedIn, registerPushToken, saveSettings]);
+
+  // 구독이 있는데 이 기기에서 알림 권한을 아직 안 물었으면 알림 안내 시트 (앱을 다시 설치한 기존 사용자)
+  // 포커스 때 확인: 등록 완료 화면이 위에 있는 동안엔 거기서 묻고, 돌아오면 이미 답해서 안 뜸
+  const { ask, notificationSheet } = useNotificationPrompt();
+  const hasSubscriptions = (data?.summary.subscriptionCount ?? 0) > 0;
+  useFocusEffect(
+    useCallback(() => {
+      if (loggedIn && hasSubscriptions) ask();
+    }, [ask, hasSubscriptions, loggedIn]),
+  );
 
   // 상단바는 로딩·본 화면이 같이 씀 (로딩 중에도 알림을 누를 수 있게)
   const topBar = (
@@ -71,7 +96,7 @@ export const HomeScreen = () => {
       action1={{
         icon: data?.hasUnreadNotification ? BellDotIcon : BellIcon,
         accessibilityLabel: '알림',
-        onPress: () => router.push('/notification'),
+        onPress: () => requireLogin('/notification', 'notification'),
       }}
     />
   );
@@ -83,6 +108,7 @@ export const HomeScreen = () => {
         {!isError && topBar}
         {isError ? <QueryState isError onRetry={refetch} /> : <HomeSkeleton />}
         <ToastOutlet placement="aboveTabBar" />
+        {loginSheet}
       </View>
     );
   }
@@ -136,15 +162,20 @@ export const HomeScreen = () => {
           </View>
         </View>
         {isEmpty ? (
-          <HomeEmptyState onRegister={() => router.push('/register?from=home')} />
+          <HomeEmptyState onRegister={() => requireLogin('/register?from=home', 'register')} />
         ) : (
           <View className="gap-screen-x">
             <View className="gap-stack-md px-screen-x">
-              <SectionHeader
-                title="구독 점검하기"
-                showChevron
-                onPress={() => router.navigate('/calendar')}
-              />
+              {/* 점검 완료 카드가 뜨면 카드 버튼이 같은 곳으로 가서 제목은 화살표 없이 */}
+              {upcomingPayments.length === 0 ? (
+                <SectionHeader title="구독 점검하기" />
+              ) : (
+                <SectionHeader
+                  title="구독 점검하기"
+                  showChevron
+                  onPress={() => router.navigate('/calendar')}
+                />
+              )}
               {/* 이번 결제 주기에 아직 점검 안 한 구독만 서버가 내려 줌 (HOM-001). 다 점검했으면 완료 카드 (H-03.1) */}
               {upcomingPayments.length === 0 ? (
                 <StateCard
@@ -216,6 +247,19 @@ export const HomeScreen = () => {
                     ))}
                   </View>
                 </>
+              ) : usage.nudgeSubscriptionId === null ? (
+                <>
+                  {/* 점검할 구독이 없고 잘 안 쓰는 구독도 없음 (Figma H-03.2, 화살표 없음) */}
+                  <SectionHeader title="잘 안 쓰는 구독" />
+                  <StateCard
+                    title={'잘 쓰는 구독,\n더 싸게 쓰는 방법 확인해요'}
+                    buttonLabel="내 구독 보러 가기"
+                    Asset={AnalyzeColorAsset}
+                    // Figma H-03.2: 오른쪽으로 2 넘침
+                    assetRightClassName="-right-[2px]"
+                    onPress={() => router.navigate('/manage')}
+                  />
+                </>
               ) : (
                 <>
                   {/* 보여 줄 구독이 없어 제목만 (Figma H-03, 화살표 없음) */}
@@ -254,6 +298,8 @@ export const HomeScreen = () => {
       )}
       {/* 상세에서 삭제(S-2) 후 돌아오면 토스트. 탭바 위 12, 구독 관리와 같음. + 버튼과 겹치면 토스트가 위 */}
       <ToastOutlet placement="aboveTabBar" />
+      {loginSheet}
+      {notificationSheet}
     </View>
   );
 };
