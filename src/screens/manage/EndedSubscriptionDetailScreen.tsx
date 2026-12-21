@@ -20,8 +20,10 @@ import { TopBar } from '@/components/common/TopBar';
 import type { EndedSubscriptionDetail } from '@/constants/manage';
 import { paidAtLabel } from '@/constants/services';
 import { useDeleteConfirm } from '@/hooks/useDeleteConfirm';
+import { useToast } from '@/hooks/useToast';
 import { dotDate, fullDate, monthDay } from '@/utils/date';
 import { formatCycle, formatWon } from '@/utils/formatPayment';
+import { fillName } from '@/utils/josa';
 
 interface EndedSubscriptionDetailScreenProps {
   subscription: EndedSubscriptionDetail;
@@ -32,7 +34,17 @@ export const EndedSubscriptionDetailScreen = ({
   subscription: s,
 }: EndedSubscriptionDetailScreenProps) => {
   const [menuOpen, setMenuOpen] = useState(false);
-  const deleteConfirm = useDeleteConfirm(s.id, s.name);
+  const { show } = useToast();
+  const deleteConfirm = useDeleteConfirm(s.id, s.name, {
+    onDeleted: () => {
+      router.back();
+      show(
+        { type: 'success', message: fillName('{name}을 삭제했어요', s.name) },
+        { nextScreen: true },
+      );
+    },
+    onError: () => show({ type: 'error', message: '삭제하지 못했어요' }),
+  });
 
   return (
     <View testID="manage-detail-ended" className="pt-safe pb-safe flex-1 bg-bg-default">

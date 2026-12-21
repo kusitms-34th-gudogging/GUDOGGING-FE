@@ -43,8 +43,17 @@ export const SubscriptionDetailScreen = ({
   confirmCancel = false,
 }: SubscriptionDetailScreenProps) => {
   const [menuOpen, setMenuOpen] = useState(false);
-  const deleteConfirm = useDeleteConfirm(s.id, s.name);
   const { show } = useToast();
+  const deleteConfirm = useDeleteConfirm(s.id, s.name, {
+    onDeleted: () => {
+      router.back();
+      show(
+        { type: 'success', message: fillName('{name}을 삭제했어요', s.name) },
+        { nextScreen: true },
+      );
+    },
+    onError: () => show({ type: 'error', message: '삭제하지 못했어요' }),
+  });
   const [confirmOpen, setConfirmOpen] = useState(confirmCancel);
   // 토글은 바로 바뀌고 저장 실패하면 되돌림
   // shortcut: 실패 안내(토스트)는 디자인에 없어 되돌리기만, 디자인 나오면 안내 추가

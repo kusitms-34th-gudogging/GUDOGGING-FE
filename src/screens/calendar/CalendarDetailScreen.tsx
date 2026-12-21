@@ -21,8 +21,10 @@ import { TopBar } from '@/components/common/TopBar';
 import { paidAtLabel } from '@/constants/services';
 import { useDeleteConfirm } from '@/hooks/useDeleteConfirm';
 import { useCalendarPaymentDetail } from '@/hooks/useSubscriptions';
+import { useToast } from '@/hooks/useToast';
 import { fullDate, monthDay } from '@/utils/date';
 import { formatCycle, formatWon } from '@/utils/formatPayment';
+import { fillName } from '@/utils/josa';
 
 interface CalendarDetailScreenProps {
   id: string;
@@ -35,7 +37,17 @@ export const CalendarDetailScreen = ({ id, date }: CalendarDetailScreenProps) =>
   // 삭제 후 다시 불러오면 404지만 TanStack은 이전 data를 남겨서 닫히는 동안 빈 화면이 안 됨
   const { data: p, isError, refetch } = useCalendarPaymentDetail(id, date);
   // 모달은 p를 받은 뒤에만 그려져 실제로는 항상 p.id·p.name
-  const deleteConfirm = useDeleteConfirm(p?.id ?? id, p?.name);
+  const { show } = useToast();
+  const deleteConfirm = useDeleteConfirm(p?.id ?? id, p?.name, {
+    onDeleted: () => {
+      router.back();
+      show(
+        { type: 'success', message: fillName('{name}을 삭제했어요', p?.name ?? '') },
+        { nextScreen: true },
+      );
+    },
+    onError: () => show({ type: 'error', message: '삭제하지 못했어요' }),
+  });
   const [menuOpen, setMenuOpen] = useState(false);
   const close = () => setMenuOpen(false);
 
