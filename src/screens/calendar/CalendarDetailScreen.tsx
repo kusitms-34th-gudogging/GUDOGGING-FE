@@ -5,10 +5,13 @@ import { ScrollView, View } from 'react-native';
 import { MoreIcon } from '@/assets/icons';
 import { Badge } from '@/components/common/Badge';
 import { DetailCostCard } from '@/components/common/DetailCostCard';
-import { Divider, ServiceHeader } from '@/components/common/DetailParts';
+import {
+  CheckupAnswerRows,
+  Divider,
+  InfoRow,
+  ServiceHeader,
+} from '@/components/common/DetailParts';
 import { DetailSkeleton } from '@/components/common/DetailSkeleton';
-import { ListItem } from '@/components/common/ListItem';
-import { Modal } from '@/components/common/Modal';
 import { MoreMenu } from '@/components/common/MoreMenu';
 import { QueryState } from '@/components/common/QueryState';
 import { Text } from '@/components/common/Text';
@@ -16,17 +19,10 @@ import { TextArea } from '@/components/common/TextArea';
 import { ToastOutlet } from '@/components/common/ToastProvider';
 import { TopBar } from '@/components/common/TopBar';
 import { paidAtLabel } from '@/constants/services';
-import { useDeleteSubscriptions } from '@/hooks/useDeleteSubscriptions';
+import { useDeleteConfirm } from '@/hooks/useDeleteConfirm';
 import { useCalendarPaymentDetail } from '@/hooks/useSubscriptions';
-import { useToast } from '@/hooks/useToast';
 import { fullDate, monthDay } from '@/utils/date';
 import { formatCycle, formatWon } from '@/utils/formatPayment';
-import { fillName } from '@/utils/josa';
-
-// 왼쪽 항목 이름 + 오른쪽 값 한 줄
-const InfoRow = ({ title, value }: { title: string; value: string }) => (
-  <ListItem title={title} cost={value} showCost costColor="text-text-secondary" costFullWidth />
-);
 
 interface CalendarDetailScreenProps {
   id: string;
@@ -38,10 +34,9 @@ interface CalendarDetailScreenProps {
 export const CalendarDetailScreen = ({ id, date }: CalendarDetailScreenProps) => {
   // 삭제 후 다시 불러오면 404지만 TanStack은 이전 data를 남겨서 닫히는 동안 빈 화면이 안 됨
   const { data: p, isError, refetch } = useCalendarPaymentDetail(id, date);
-  const deleteSubscriptions = useDeleteSubscriptions();
-  const { show } = useToast();
+  // 모달은 p를 받은 뒤에만 그려져 실제로는 항상 p.id·p.name
+  const deleteConfirm = useDeleteConfirm(p?.id ?? id, p?.name);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
   const close = () => setMenuOpen(false);
 
   if (!p) {
@@ -61,19 +56,7 @@ export const CalendarDetailScreen = ({ id, date }: CalendarDetailScreenProps) =>
     );
   }
 
-  // 삭제하기: 구독과 점검 기록을 지우고 캘린더로 돌아감 (C-04, TST-001 S-2·E-6)
   const ended = !p.nextDate;
-  const onDelete = () =>
-    deleteSubscriptions.mutate([p.id], {
-      onSuccess: () => {
-        router.back();
-        show(
-          { type: 'success', message: fillName('{name}을 삭제했어요', p.name) },
-          { nextScreen: true },
-        );
-      },
-      onError: () => show({ type: 'error', message: '삭제하지 못했어요' }),
-    });
 
   return (
     <View className="pt-safe pb-safe flex-1 bg-bg-default">
@@ -106,22 +89,13 @@ export const CalendarDetailScreen = ({ id, date }: CalendarDetailScreenProps) =>
             muted: ended,
             onSelect: () => {
               close();
-              setDeleteOpen(true);
+              deleteConfirm.open();
             },
           },
         ]}
       />
-      {/* C-04 삭제 확인. 삭제 완료 토스트 없음 (화면설계서) */}
-      <Modal
-        visible={deleteOpen}
-        onClose={() => setDeleteOpen(false)}
-        buttons="both"
-        title={fillName('{name}을 삭제할까요?', p.name)}
-        description="삭제하면 모든 정보가 사라져요."
-        cancelLabel="취소"
-        confirmLabel="삭제하기"
-        onConfirm={onDelete}
-      />
+      {/* C-04 삭제 확인. 구독과 점검 기록을 지우고 캘린더로 돌아감 (TST-001 S-2·E-6). 삭제 완료 토스트 없음 (화면설계서) */}
+      {deleteConfirm.modal}
       <ScrollView
         bounces={false}
         showsVerticalScrollIndicator={false}
@@ -172,11 +146,7 @@ export const CalendarDetailScreen = ({ id, date }: CalendarDetailScreenProps) =>
                     label={`${monthDay(p.lastCheckup.checkedAt)} 점검`}
                   />
                 </View>
-                <View className="gap-s2">
-                  <InfoRow title="점검 결과" value={p.lastCheckup.result} />
-                  <InfoRow title="이용도" value={p.lastCheckup.usage} />
-                  <InfoRow title="만족도" value={p.lastCheckup.satisfaction} />
-                  <InfoRow title="다음 달" value={p.lastCheckup.plan} />
+                <CheckupAnswerRows checkup={p.lastCheckup}>
                   {p.lastCheckup.memo && (
                     <>
                       <Text className="py-inline-xs text-text-primary text-body3-semibold">
@@ -189,7 +159,7 @@ export const CalendarDetailScreen = ({ id, date }: CalendarDetailScreenProps) =>
                       />
                     </>
                   )}
-                </View>
+                </CheckupAnswerRows>
               </View>
             </>
           )}

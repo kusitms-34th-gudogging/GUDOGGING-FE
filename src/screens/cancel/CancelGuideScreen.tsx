@@ -6,7 +6,7 @@ import { AlertCircleIcon, Step1Icon, Step2Icon, Step3Icon } from '@/assets/icons
 import { Cta } from '@/components/common/Cta';
 import { GuideStep } from '@/components/common/GuideStep';
 import { Modal } from '@/components/common/Modal';
-import { QueryState } from '@/components/common/QueryState';
+import { ScreenQueryState } from '@/components/common/QueryState';
 import { ScreenTitle } from '@/components/common/ScreenTitle';
 import { Text } from '@/components/common/Text';
 import { ToastOutlet } from '@/components/common/ToastProvider';
@@ -56,12 +56,7 @@ export const CancelGuideScreen = ({ subscriptionId }: CancelGuideScreenProps) =>
   }, [guideType, serviceName, category]);
 
   if (!guide) {
-    return (
-      <View className="pt-safe flex-1 bg-bg-default">
-        <QueryState isError={isError} onRetry={refetch} />
-        <ToastOutlet placement="bottom" />
-      </View>
-    );
+    return <ScreenQueryState isError={isError} onRetry={refetch} />;
   }
   const { name } = guide;
 

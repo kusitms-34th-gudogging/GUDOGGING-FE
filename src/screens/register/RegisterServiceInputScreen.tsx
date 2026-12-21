@@ -8,7 +8,7 @@ import { Cta } from '@/components/common/Cta';
 import { Dial } from '@/components/common/Dial';
 import { Dropdown } from '@/components/common/Dropdown';
 import { OptionCard } from '@/components/common/OptionCard';
-import { QueryState } from '@/components/common/QueryState';
+import { ScreenQueryState } from '@/components/common/QueryState';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Text } from '@/components/common/Text';
 import { TextField } from '@/components/common/TextField';
@@ -81,12 +81,7 @@ export const RegisterServiceInputScreen = (props: RegisterServiceInputScreenProp
   const prev = useSubscription(existingId);
   const waiting = existingId && services.data ? prev : services;
   if (!services.data || (existingId && !prev.data)) {
-    return (
-      <View className="pt-safe flex-1 bg-bg-default">
-        <QueryState isError={waiting.isError} onRetry={waiting.refetch} />
-        <ToastOutlet placement="bottom" />
-      </View>
-    );
+    return <ScreenQueryState isError={waiting.isError} onRetry={waiting.refetch} />;
   }
   return (
     <ServiceInputForm

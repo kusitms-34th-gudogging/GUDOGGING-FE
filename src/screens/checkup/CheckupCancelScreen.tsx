@@ -11,7 +11,7 @@ import {
 
 import { Cta } from '@/components/common/Cta';
 import { OptionCard } from '@/components/common/OptionCard';
-import { QueryState } from '@/components/common/QueryState';
+import { ScreenQueryState } from '@/components/common/QueryState';
 import { Text } from '@/components/common/Text';
 import { TextArea } from '@/components/common/TextArea';
 import { ToastOutlet } from '@/components/common/ToastProvider';
@@ -41,12 +41,7 @@ export const CheckupCancelScreen = ({ id, checkupId }: CheckupCancelScreenProps)
   const scrollRef = useRef<ScrollViewInstance>(null);
 
   if (!subscription) {
-    return (
-      <View className="pt-safe flex-1 bg-bg-default">
-        <QueryState isError={isError} onRetry={refetch} />
-        <ToastOutlet placement="bottom" />
-      </View>
-    );
+    return <ScreenQueryState isError={isError} onRetry={refetch} />;
   }
   const { name } = subscription;
   const reasons = CHECKUP_CATEGORIES[toCheckupCategory(subscription.category)].cancelReasons;
