@@ -15,19 +15,17 @@ import { ToastOutlet } from '@/components/common/ToastProvider';
 import { Toggle } from '@/components/common/Toggle';
 import { TopBar } from '@/components/common/TopBar';
 import type { ActiveSubscriptionDetail } from '@/constants/manage';
-import { PAID_AT } from '@/constants/services';
+import { paidAtLabel } from '@/constants/services';
 import { useCancelSubscription } from '@/hooks/useCancelSubscription';
 import { useDeleteSubscriptions } from '@/hooks/useDeleteSubscriptions';
 import { useSetSteadySubscription } from '@/hooks/useSetSteadySubscription';
 import { useToast } from '@/hooks/useToast';
 import { track } from '@/lib/analytics';
 import { openCanceledDetail } from '@/lib/cancelNavigation';
+import { fullDate } from '@/utils/date';
 import { formatCycle, formatWon } from '@/utils/formatPayment';
-import { monthly } from '@/utils/homeSummary';
 import { fillName } from '@/utils/josa';
-
-const monthDay = (d: Date) => `${d.getMonth() + 1}월 ${d.getDate()}일`;
-const fullDate = (d: Date) => `${d.getFullYear()}년 ${monthDay(d)}`;
+import { monthly } from '@/utils/subscription';
 
 interface SubscriptionDetailScreenProps {
   subscription: ActiveSubscriptionDetail;
@@ -164,7 +162,7 @@ export const SubscriptionDetailScreen = ({
                 />
                 <ListItem
                   title="결제한 곳"
-                  cost={PAID_AT.find((p) => p.value === s.paidAt)?.label ?? ''}
+                  cost={paidAtLabel(s.paidAt) ?? ''}
                   showCost
                   costColor="text-text-secondary"
                   costFullWidth

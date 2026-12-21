@@ -16,9 +16,9 @@ import { Text } from '@/components/common/Text';
 import { TextArea } from '@/components/common/TextArea';
 import { ToastOutlet } from '@/components/common/ToastProvider';
 import { TopBar } from '@/components/common/TopBar';
-import { CHECKUP_CATEGORIES, toCheckupCategory } from '@/constants/checkup';
+import { CANCEL_REASON_CODES, CHECKUP_CATEGORIES, toCheckupCategory } from '@/constants/checkup';
 import { serviceLogo } from '@/constants/services';
-import { CANCEL_REASON_CODES, useDecideCheckup } from '@/hooks/useDecideCheckup';
+import { useDecideCheckup } from '@/hooks/useDecideCheckup';
 import { useSubscription } from '@/hooks/useSubscriptions';
 import { fillName } from '@/utils/josa';
 

@@ -31,7 +31,7 @@ import { useServices } from '@/hooks/useServices';
 import { useSubscription } from '@/hooks/useSubscriptions';
 import { useToast } from '@/hooks/useToast';
 import { useUpdateSubscription } from '@/hooks/useUpdateSubscription';
-import { startOfToday } from '@/utils/date';
+import { dotDate, startOfToday } from '@/utils/date';
 import { fillName } from '@/utils/josa';
 
 const CATEGORIES = [
@@ -57,9 +57,6 @@ const CYCLE_UNITS = [
   { unit: '개월', example: 'ex) 1개월마다 결제돼요' },
   { unit: '년', example: 'ex) 1년마다 결제돼요' },
 ];
-
-const formatDate = (d: Date) =>
-  `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
 
 interface RegisterServiceInputScreenProps {
   // 없으면 직접 입력으로 새 구독 추가 (A-02 직접 입력하기)
@@ -304,7 +301,7 @@ const ServiceInputForm = ({
                 testID="register-input-date"
                 label="다음 결제일"
                 placeholder="다음 결제일을 선택해 주세요"
-                value={nextDate && formatDate(nextDate)}
+                value={nextDate && dotDate(nextDate)}
                 showIcon={false}
                 error={unchecked.has('NEXT_BILLING_DATE')}
                 helper={REVIEW_HELPER.NEXT_BILLING_DATE}

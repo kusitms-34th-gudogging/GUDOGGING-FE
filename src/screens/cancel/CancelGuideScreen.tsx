@@ -17,8 +17,8 @@ import { useSubscription } from '@/hooks/useSubscriptions';
 import { useToast } from '@/hooks/useToast';
 import { track } from '@/lib/analytics';
 import { openCanceledDetail } from '@/lib/cancelNavigation';
-import { monthly } from '@/utils/homeSummary';
 import { fillName } from '@/utils/josa';
+import { monthly } from '@/utils/subscription';
 
 const STEP_ICONS = [Step1Icon, Step2Icon, Step3Icon];
 

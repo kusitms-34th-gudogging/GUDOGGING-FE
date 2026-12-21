@@ -4,14 +4,7 @@ import type { PaymentInfo } from '@/constants/services';
 import { invalidateSubscriptionData } from '@/hooks/useSubscriptions';
 import { track } from '@/lib/analytics';
 import { request } from '@/lib/request';
-import {
-  type ApiCycleUnit,
-  type ApiPaymentMethod,
-  toCategoryCode,
-  toCycleUnitCode,
-  toPaymentMethodCode,
-} from '@/utils/apiCodes';
-import { formatDate } from '@/utils/date';
+import { type ApiCycleUnit, type ApiPaymentMethod, toSubscriptionBody } from '@/utils/apiCodes';
 
 export interface NewSubscription {
   // 사전 등록 서비스 id. 직접 입력은 없음
@@ -54,16 +47,10 @@ export const useCreateSubscriptions = () => {
         method: 'POST',
         body: {
           source,
-          subscriptions: subscriptions.map(({ serviceId, name, payment: p }) => ({
+          // 직접 입력은 입력 화면 기본값이 기타(ETC)이고, 고르면 고른 카테고리 (명세: 앱이 기본값 ETC로 보냄)
+          subscriptions: subscriptions.map(({ serviceId, name, payment }) => ({
             serviceId: serviceId ?? null,
-            serviceName: name,
-            // 직접 입력은 입력 화면 기본값이 기타(ETC)이고, 고르면 고른 카테고리 (명세: 앱이 기본값 ETC로 보냄)
-            category: toCategoryCode(p.category),
-            amount: p.amount,
-            billingCycleValue: p.cycle,
-            billingCycleUnit: toCycleUnitCode(p.unit),
-            nextBillingDate: formatDate(p.nextDate),
-            paymentMethod: toPaymentMethodCode(p.paidAt),
+            ...toSubscriptionBody({ ...payment, name }),
           })),
         },
       }),

@@ -1,4 +1,4 @@
-import { PAID_AT, type PaymentInfo } from '@/constants/services';
+import { paidAtLabel, type PaymentInfo } from '@/constants/services';
 
 const EVERY: Record<string, string> = { 일: '매일', 주: '매주', 개월: '매월', 년: '매년' };
 
@@ -13,6 +13,6 @@ export const formatCycle = (cycle: number, unit: string) =>
 export const formatPaymentSummary = ({ nextDate, cycle, unit, paidAt }: PaymentInfo) => {
   const when = `${nextDate.getMonth() + 1}월 ${nextDate.getDate()}일 결제`;
   const every = formatCycle(cycle, unit);
-  const where = PAID_AT.find((p) => p.value === paidAt)?.label;
+  const where = paidAtLabel(paidAt);
   return `${when} · ${every} · ${where}`;
 };

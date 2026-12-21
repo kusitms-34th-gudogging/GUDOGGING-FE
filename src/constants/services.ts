@@ -18,6 +18,7 @@ export const PAID_AT = [
   { value: 'playstore', label: 'Google Play' },
 ] as const;
 export type PaidAt = (typeof PAID_AT)[number]['value'];
+export const paidAtLabel = (paidAt?: PaidAt) => PAID_AT.find((p) => p.value === paidAt)?.label;
 
 // 스크린샷·Gmail 분석으로 불러온 구독 (hooks/useAnalyzeSubscriptions)
 export interface FoundSubscription {

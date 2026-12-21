@@ -15,16 +15,12 @@ import { TextArea } from '@/components/common/TextArea';
 import { ToastOutlet } from '@/components/common/ToastProvider';
 import { TopBar } from '@/components/common/TopBar';
 import type { EndedSubscriptionDetail } from '@/constants/manage';
-import { PAID_AT } from '@/constants/services';
+import { paidAtLabel } from '@/constants/services';
 import { useDeleteSubscriptions } from '@/hooks/useDeleteSubscriptions';
 import { useToast } from '@/hooks/useToast';
+import { dotDate, fullDate, monthDay } from '@/utils/date';
 import { formatCycle, formatWon } from '@/utils/formatPayment';
 import { fillName } from '@/utils/josa';
-
-const pad = (n: number) => String(n).padStart(2, '0');
-const dotDate = (d: Date) => `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
-const monthDay = (d: Date) => `${d.getMonth() + 1}월 ${d.getDate()}일`;
-const fullDate = (d: Date) => `${d.getFullYear()}년 ${monthDay(d)}`;
 
 interface EndedSubscriptionDetailScreenProps {
   subscription: EndedSubscriptionDetail;
@@ -122,7 +118,7 @@ export const EndedSubscriptionDetailScreen = ({
                 />
                 <ListItem
                   title="결제한 곳"
-                  cost={PAID_AT.find((p) => p.value === s.paidAt)?.label ?? ''}
+                  cost={paidAtLabel(s.paidAt) ?? ''}
                   showCost
                   costColor="text-text-secondary"
                   costFullWidth

@@ -25,7 +25,7 @@ import { Skeleton } from '@/components/common/Skeleton';
 import { Text } from '@/components/common/Text';
 import { ToastOutlet } from '@/components/common/ToastProvider';
 import { TopBar } from '@/components/common/TopBar';
-import { PAID_AT } from '@/constants/services';
+import { paidAtLabel } from '@/constants/services';
 import { type CalendarItem, useCalendar } from '@/hooks/useCalendar';
 import { useRowSnap } from '@/hooks/useRowSnap';
 import { cn } from '@/utils/cn';
@@ -222,7 +222,7 @@ export const CalendarScreen = () => {
                   <View key={p.id} onLayout={snap.onRowLayout(i)}>
                     <ListItem
                       title={p.name}
-                      subtitle={`${formatCycle(p.cycle, p.unit)} · ${PAID_AT.find((a) => a.value === p.paidAt)?.label}`}
+                      subtitle={`${formatCycle(p.cycle, p.unit)} · ${paidAtLabel(p.paidAt)}`}
                       showSubtitle
                       logo={p.logo}
                       showLogo

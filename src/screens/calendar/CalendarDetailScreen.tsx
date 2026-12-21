@@ -15,15 +15,13 @@ import { Text } from '@/components/common/Text';
 import { TextArea } from '@/components/common/TextArea';
 import { ToastOutlet } from '@/components/common/ToastProvider';
 import { TopBar } from '@/components/common/TopBar';
-import { PAID_AT } from '@/constants/services';
+import { paidAtLabel } from '@/constants/services';
 import { useDeleteSubscriptions } from '@/hooks/useDeleteSubscriptions';
 import { useCalendarPaymentDetail } from '@/hooks/useSubscriptions';
 import { useToast } from '@/hooks/useToast';
+import { fullDate, monthDay } from '@/utils/date';
 import { formatCycle, formatWon } from '@/utils/formatPayment';
 import { fillName } from '@/utils/josa';
-
-const monthDay = (d: Date) => `${d.getMonth() + 1}월 ${d.getDate()}일`;
-const fullDate = (d: Date) => `${d.getFullYear()}년 ${monthDay(d)}`;
 
 // 왼쪽 항목 이름 + 오른쪽 값 한 줄
 const InfoRow = ({ title, value }: { title: string; value: string }) => (
@@ -154,10 +152,7 @@ export const CalendarDetailScreen = ({ id, date }: CalendarDetailScreenProps) =>
               {/* 구독 종료면 다음 결제일이 없음 (명세 null) */}
               {p.nextDate && <InfoRow title="다음 결제일" value={fullDate(p.nextDate)} />}
               <InfoRow title="결제 주기" value={formatCycle(p.cycle, p.unit)} />
-              <InfoRow
-                title="결제한 곳"
-                value={PAID_AT.find((a) => a.value === p.paidAt)?.label ?? ''}
-              />
+              <InfoRow title="결제한 곳" value={paidAtLabel(p.paidAt) ?? ''} />
               <InfoRow title="구독 시작일" value={fullDate(p.startedAt)} />
             </View>
           </View>
