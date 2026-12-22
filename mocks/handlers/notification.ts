@@ -1,6 +1,6 @@
 import { http } from 'msw';
 
-import { db } from '../db.ts';
+import { db, fromToday } from '../db.ts';
 import { ok } from '../response.ts';
 
 // 서버가 푸시를 보내며 쌓는 데이터라 앱이 만들 수 없어 고정 (읽음 여부만 저장)
@@ -12,7 +12,7 @@ export const notifications = [
     body: '7일 안에 빠져나갈 구독료를 확인하세요.',
     subscriptionId: '3f2b8c1e-5a4d-4e7b-9c21-000000000001',
     logoUrl: 'https://cdn.gudogging.com/logos/netflix.png',
-    sentAt: '2026-11-16T09:00:00',
+    sentAt: `${fromToday(-1)}T09:00:00`,
   },
 ];
 
