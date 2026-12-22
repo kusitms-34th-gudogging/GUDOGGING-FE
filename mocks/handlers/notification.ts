@@ -12,7 +12,10 @@ export const notifications = [
     body: '7일 안에 빠져나갈 구독료를 확인하세요.',
     subscriptionId: '3f2b8c1e-5a4d-4e7b-9c21-000000000001',
     logoUrl: 'https://cdn.gudogging.com/logos/netflix.png',
-    sentAt: `${fromToday(-1)}T09:00:00`,
+    // 요청마다 계산: 서버를 오래 켜 둬도 앱의 30일 보관 필터에 걸리지 않게
+    get sentAt() {
+      return `${fromToday(-1)}T09:00:00`;
+    },
   },
 ];
 

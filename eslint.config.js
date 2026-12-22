@@ -204,6 +204,8 @@ module.exports = defineConfig([
         ...[
           'Literal[value=/^[0-9]{4}-[0-9]{2}-[0-9]{2}/]',
           'TemplateElement[value.raw=/^[0-9]{4}-[0-9]{2}-[0-9]{2}/]',
+          // new Date(2026, 11, 18)처럼 연도를 숫자로 적은 경우
+          "NewExpression[callee.name='Date'] > Literal:first-child[value>=1000]",
         ].map((selector) => ({
           selector,
           message: '고정 날짜 금지 → mocks/db.ts의 fromToday(일, 월)',
