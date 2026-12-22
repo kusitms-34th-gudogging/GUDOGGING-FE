@@ -9,6 +9,7 @@ import {
   daysBetween,
   db,
   findSubscription,
+  fromToday,
   monthlyAmount,
   nextBilling,
   nowIso,
@@ -103,7 +104,7 @@ export const subscriptionHandlers = [
           amount: 14900,
           billingCycleValue: 1,
           billingCycleUnit: 'MONTH',
-          nextBillingDate: '2026-12-18',
+          nextBillingDate: fromToday(10),
           paymentMethod: 'APP_STORE',
           needsReview: false,
           reviewFields: [],
@@ -116,7 +117,7 @@ export const subscriptionHandlers = [
           amount: null,
           billingCycleValue: 1,
           billingCycleUnit: 'MONTH',
-          nextBillingDate: '2026-12-12',
+          nextBillingDate: fromToday(5),
           paymentMethod: 'APP_STORE',
           needsReview: true,
           reviewFields: ['AMOUNT'],
@@ -275,7 +276,7 @@ export const subscriptionHandlers = [
       caution: guide?.caution ?? null,
       // 해지 경로가 없을 때만 기본 안내 (명세)
       guideMessage: guide ? null : DEFAULT_GUIDE,
-      lastVerifiedAt: '2026-10-20',
+      lastVerifiedAt: fromToday(-60),
     });
   }),
   http.patch('/api/v1/subscriptions/:subscriptionId/cancel', ({ params }) => {

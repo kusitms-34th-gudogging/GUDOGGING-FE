@@ -1,6 +1,6 @@
 import { http } from 'msw';
 
-import { db } from '../db.ts';
+import { db, fromToday } from '../db.ts';
 import { ok } from '../response.ts';
 
 const connection = () => ({
@@ -32,7 +32,7 @@ export const gmailHandlers = [
           amount: 10900,
           billingCycleValue: 1,
           billingCycleUnit: 'MONTH',
-          nextBillingDate: '2026-12-01',
+          nextBillingDate: fromToday(10),
           paymentMethod: 'APP_STORE',
           needsReview: false,
           reviewFields: [],
