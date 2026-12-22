@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react';
 import { Image, View } from 'react-native';
 
 import { Badge } from '@/components/common/Badge';
+import { ListItem } from '@/components/common/ListItem';
 import { Text } from '@/components/common/Text';
 import { serviceLogo } from '@/constants/services';
 
@@ -39,3 +41,25 @@ export const ServiceHeader = ({
 
 // Figma 구분선 0.6 (토큰 없음, border 최소 1)
 export const Divider = () => <View className="h-[0.6px] bg-border-subtle" />;
+
+// 왼쪽 항목 이름 + 오른쪽 값 한 줄
+export const InfoRow = ({ title, value }: { title: string; value: string }) => (
+  <ListItem title={title} cost={value} showCost costColor="text-text-secondary" costFullWidth />
+);
+
+interface CheckupAnswerRowsProps {
+  checkup: { result: string; usage: string; satisfaction: string; plan: string };
+  // 답변 아래에 붙는 해지 이유·메모
+  children?: ReactNode;
+}
+
+// 지난·마지막·최근 점검의 결과와 답변 4줄
+export const CheckupAnswerRows = ({ checkup, children }: CheckupAnswerRowsProps) => (
+  <View className="gap-s2">
+    <InfoRow title="점검 결과" value={checkup.result} />
+    <InfoRow title="이용도" value={checkup.usage} />
+    <InfoRow title="만족도" value={checkup.satisfaction} />
+    <InfoRow title="다음 달" value={checkup.plan} />
+    {children}
+  </View>
+);

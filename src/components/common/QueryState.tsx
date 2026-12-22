@@ -2,6 +2,7 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { Button } from '@/components/common/Button';
 import { Text } from '@/components/common/Text';
+import { ToastOutlet } from '@/components/common/ToastProvider';
 
 interface QueryStateProps {
   isError: boolean;
@@ -22,5 +23,13 @@ export const QueryState = ({ isError, onRetry }: QueryStateProps) => (
     ) : (
       <ActivityIndicator accessibilityLabel="불러오는 중" />
     )}
+  </View>
+);
+
+// 화면 전체가 API 응답을 기다릴 때: QueryState + 하단 토스트 자리
+export const ScreenQueryState = (props: QueryStateProps) => (
+  <View className="pt-safe flex-1 bg-bg-default">
+    <QueryState {...props} />
+    <ToastOutlet placement="bottom" />
   </View>
 );

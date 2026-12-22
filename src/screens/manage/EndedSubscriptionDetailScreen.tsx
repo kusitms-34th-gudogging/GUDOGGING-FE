@@ -6,25 +6,24 @@ import { MoreIcon } from '@/assets/icons';
 import { Badge } from '@/components/common/Badge';
 import { Cta } from '@/components/common/Cta';
 import { DetailCostCard } from '@/components/common/DetailCostCard';
-import { Divider, ServiceHeader } from '@/components/common/DetailParts';
-import { ListItem } from '@/components/common/ListItem';
-import { Modal } from '@/components/common/Modal';
+import {
+  CheckupAnswerRows,
+  Divider,
+  InfoRow,
+  ServiceHeader,
+} from '@/components/common/DetailParts';
 import { MoreMenu } from '@/components/common/MoreMenu';
 import { Text } from '@/components/common/Text';
 import { TextArea } from '@/components/common/TextArea';
 import { ToastOutlet } from '@/components/common/ToastProvider';
 import { TopBar } from '@/components/common/TopBar';
 import type { EndedSubscriptionDetail } from '@/constants/manage';
-import { PAID_AT } from '@/constants/services';
-import { useDeleteSubscriptions } from '@/hooks/useDeleteSubscriptions';
+import { paidAtLabel } from '@/constants/services';
+import { useDeleteConfirm } from '@/hooks/useDeleteConfirm';
 import { useToast } from '@/hooks/useToast';
+import { dotDate, fullDate, monthDay } from '@/utils/date';
 import { formatCycle, formatWon } from '@/utils/formatPayment';
 import { fillName } from '@/utils/josa';
-
-const pad = (n: number) => String(n).padStart(2, '0');
-const dotDate = (d: Date) => `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
-const monthDay = (d: Date) => `${d.getMonth() + 1}월 ${d.getDate()}일`;
-const fullDate = (d: Date) => `${d.getFullYear()}년 ${monthDay(d)}`;
 
 interface EndedSubscriptionDetailScreenProps {
   subscription: EndedSubscriptionDetail;
@@ -35,9 +34,17 @@ export const EndedSubscriptionDetailScreen = ({
   subscription: s,
 }: EndedSubscriptionDetailScreenProps) => {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const deleteSubscriptions = useDeleteSubscriptions();
   const { show } = useToast();
+  const deleteConfirm = useDeleteConfirm(s.id, s.name, {
+    onDeleted: () => {
+      router.back();
+      show(
+        { type: 'success', message: fillName('{name}을 삭제했어요', s.name) },
+        { nextScreen: true },
+      );
+    },
+    onError: () => show({ type: 'error', message: '삭제하지 못했어요' }),
+  });
 
   return (
     <View testID="manage-detail-ended" className="pt-safe pb-safe flex-1 bg-bg-default">
@@ -54,31 +61,11 @@ export const EndedSubscriptionDetailScreen = ({
         onClose={() => setMenuOpen(false)}
         options={[
           // 구독 종료 화면은 회색이라 삭제도 빨간색 대신 회색
-          { label: '삭제', muted: true, onSelect: () => setDeleteOpen(true) },
+          { label: '삭제', muted: true, onSelect: deleteConfirm.open },
         ]}
       />
       {/* 삭제 확인 (C-04와 같은 문구) */}
-      <Modal
-        visible={deleteOpen}
-        onClose={() => setDeleteOpen(false)}
-        buttons="both"
-        title={fillName('{name}을 삭제할까요?', s.name)}
-        description="삭제하면 모든 정보가 사라져요."
-        cancelLabel="취소"
-        confirmLabel="삭제하기"
-        onConfirm={() =>
-          deleteSubscriptions.mutate([s.id], {
-            onSuccess: () => {
-              router.back();
-              show(
-                { type: 'success', message: fillName('{name}을 삭제했어요', s.name) },
-                { nextScreen: true },
-              );
-            },
-            onError: () => show({ type: 'error', message: '삭제하지 못했어요' }),
-          })
-        }
-      />
+      {deleteConfirm.modal}
       <View className="flex-1">
         <ScrollView
           bounces={false}
@@ -106,34 +93,10 @@ export const EndedSubscriptionDetailScreen = ({
                 결제
               </Text>
               <View>
-                <ListItem
-                  title="해지일"
-                  cost={fullDate(s.cancelledAt)}
-                  showCost
-                  costColor="text-text-secondary"
-                  costFullWidth
-                />
-                <ListItem
-                  title="결제 주기"
-                  cost={formatCycle(s.cycle, s.unit)}
-                  showCost
-                  costColor="text-text-secondary"
-                  costFullWidth
-                />
-                <ListItem
-                  title="결제한 곳"
-                  cost={PAID_AT.find((p) => p.value === s.paidAt)?.label ?? ''}
-                  showCost
-                  costColor="text-text-secondary"
-                  costFullWidth
-                />
-                <ListItem
-                  title="점검 알림"
-                  cost="중단됨"
-                  showCost
-                  costColor="text-text-secondary"
-                  costFullWidth
-                />
+                <InfoRow title="해지일" value={fullDate(s.cancelledAt)} />
+                <InfoRow title="결제 주기" value={formatCycle(s.cycle, s.unit)} />
+                <InfoRow title="결제한 곳" value={paidAtLabel(s.paidAt) ?? ''} />
+                <InfoRow title="점검 알림" value="중단됨" />
               </View>
             </View>
             {s.lastCheckup && (
@@ -153,35 +116,7 @@ export const EndedSubscriptionDetailScreen = ({
                       label={`${monthDay(s.lastCheckup.checkedAt)} 점검${s.lastCheckup.decision === 'CANCEL' ? ' · 해지' : ''}`}
                     />
                   </View>
-                  <View className="gap-s2">
-                    <ListItem
-                      title="점검 결과"
-                      cost={s.lastCheckup.result}
-                      showCost
-                      costColor="text-text-secondary"
-                      costFullWidth
-                    />
-                    <ListItem
-                      title="이용도"
-                      cost={s.lastCheckup.usage}
-                      showCost
-                      costColor="text-text-secondary"
-                      costFullWidth
-                    />
-                    <ListItem
-                      title="만족도"
-                      cost={s.lastCheckup.satisfaction}
-                      showCost
-                      costColor="text-text-secondary"
-                      costFullWidth
-                    />
-                    <ListItem
-                      title="다음 달"
-                      cost={s.lastCheckup.plan}
-                      showCost
-                      costColor="text-text-secondary"
-                      costFullWidth
-                    />
+                  <CheckupAnswerRows checkup={s.lastCheckup}>
                     {s.lastCheckup.cancelReason && (
                       <>
                         <Text className="py-inline-xs text-text-primary text-body3-semibold">
@@ -194,7 +129,7 @@ export const EndedSubscriptionDetailScreen = ({
                         />
                       </>
                     )}
-                  </View>
+                  </CheckupAnswerRows>
                 </View>
               </>
             )}

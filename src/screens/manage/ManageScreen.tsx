@@ -34,12 +34,10 @@ import { useRowSnap } from '@/hooks/useRowSnap';
 import { type SubscriptionSort, useSubscriptions } from '@/hooks/useSubscriptions';
 import { useToast } from '@/hooks/useToast';
 import { cn } from '@/utils/cn';
-import { dDayLabel } from '@/utils/date';
+import { dDayLabel, monthDay } from '@/utils/date';
 import { formatWon } from '@/utils/formatPayment';
 
 type Tab = 'ACTIVE' | 'ENDED';
-
-const monthDay = (d: Date) => `${d.getMonth() + 1}월 ${d.getDate()}일`;
 
 type ManageItem = NonNullable<ReturnType<typeof useSubscriptions>['data']>['subscriptions'][number];
 
