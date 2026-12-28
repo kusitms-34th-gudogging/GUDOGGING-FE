@@ -1,5 +1,5 @@
 import { authToken } from '@/lib/authToken';
-import { ApiError, request } from '@/lib/request';
+import { ApiError, NetworkError, request, TimeoutError } from '@/lib/request';
 
 const mockFetch = (status: number, body?: string) =>
   jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(body ?? null, { status }));
@@ -24,6 +24,25 @@ describe('request', () => {
 
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ status, body: { code: 400, message: '실패', data: null } });
+  });
+
+  it('5xx가 JSON이 아닌 에러 페이지여도 상태 코드를 담은 ApiError를 던진다', async () => {
+    mockFetch(502, '<html>Bad Gateway</html>');
+
+    const error = await request('/subscriptions').catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 502 });
+  });
+
+  it('에러의 API 이름에서 쿼리는 빼고 id는 :id로 바꾼다', async () => {
+    mockFetch(500);
+
+    const error = await request('/api/v1/subscriptions/sub-1/cancel?q=넷플릭스', {
+      method: 'PATCH',
+    }).catch((e: unknown) => e);
+
+    expect(error).toMatchObject({ endpoint: 'PATCH /api/v1/subscriptions/:id/cancel' });
   });
 
   it('body를 넘기면 JSON 문자열로 보내고 Content-Type을 붙인다', async () => {
@@ -52,6 +71,55 @@ describe('request', () => {
     mockFetch(204);
 
     expect(await request('/subscriptions/1')).toBeUndefined();
+  });
+});
+
+describe('request 중단', () => {
+  // 응답하지 않는 서버. 취소되면 실제 fetch처럼 실패함
+  const hang = () =>
+    jest.spyOn(globalThis, 'fetch').mockImplementation(
+      (_, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+        }),
+    );
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it('30초 동안 응답이 없으면 TimeoutError를 던진다', async () => {
+    hang();
+    const result = request('/api/v1/home').catch((e: unknown) => e);
+
+    await jest.advanceTimersByTimeAsync(30_000);
+
+    expect(await result).toBeInstanceOf(TimeoutError);
+  });
+
+  it('timeout을 넘기면 그 시간까지 기다린다', async () => {
+    hang();
+    const onError = jest.fn();
+    const result = request('/analyses', { timeout: 180_000 }).catch(onError);
+
+    await jest.advanceTimersByTimeAsync(179_000);
+    expect(onError).not.toHaveBeenCalled();
+
+    await jest.advanceTimersByTimeAsync(1_000);
+    await result;
+    expect(onError).toHaveBeenCalledWith(expect.any(TimeoutError));
+  });
+
+  it('화면을 떠나 취소하면 시간 초과가 아니라 NetworkError를 던진다', async () => {
+    hang();
+    const controller = new AbortController();
+    const result = request('/analyses', { signal: controller.signal }).catch((e: unknown) => e);
+    await jest.advanceTimersByTimeAsync(0);
+
+    controller.abort();
+
+    expect(await result).toBeInstanceOf(NetworkError);
   });
 });
 
