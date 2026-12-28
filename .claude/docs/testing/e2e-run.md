@@ -15,7 +15,7 @@ E2E를 직접 돌리거나 목서버·빌드·CI를 고칠 때
 
 - **지금은 iOS만** (프로젝트 결정)
 - 준비 (한 번): Java 17 (`brew install openjdk@17` + PATH), Maestro CLI (`curl -Ls "https://get.maestro.mobile.dev" | bash`). 앱이 아니라 Mac에 설치
-- 빌드 (처음, 앱 코드가 바뀌었을 때): `EXPO_PUBLIC_E2E=1 EXPO_PUBLIC_API_URL=http://localhost:9090 npx expo run:ios --configuration Release --no-bundler`
+- 빌드 (처음, 앱 코드가 바뀌었을 때): `HOG_DRY_RUN=1 EXPO_PUBLIC_E2E=1 EXPO_PUBLIC_API_URL=http://localhost:9090 npx expo run:ios --configuration Release --no-bundler` (`HOG_DRY_RUN`은 소스맵 업로드 건너뜀, 없으면 빌드 실패)
   - 앱은 로컬 Xcode로 시뮬레이터 빌드 (CI는 인증서 없이, EAS 횟수 무관)
   - `ios/`가 없으면 prebuild가 돌며 `package.json` `scripts`를 바꿈 → 커밋하지 말고 되돌림 (`.claude/docs/deploy.md`)
 - 실행: `E2E=1 pnpm mock`을 띄워 두고 `sh scripts/e2e.sh` (`maestro test`를 한 번만 띄워 이어서 돌림. 목서버 초기화는 플로우마다 `onFlowStart`의 `subflows/reset-mock.js`. 실패해도 끝까지 돌고 마지막에 결과를 모아 보여 줌. 하나만 돌릴 땐 `sh scripts/e2e.sh .maestro/{도메인}-{여정}.yml`)

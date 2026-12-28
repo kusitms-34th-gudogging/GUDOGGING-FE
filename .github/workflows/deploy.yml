@@ -185,6 +185,7 @@ jobs:
 
       # JS만 바뀌었으면 OTA 업데이트
       - name: Publish OTA update
+        id: ota
         if: github.event_name == 'push' && steps.fp.outputs.has_build == 'true'
         env:
           MESSAGE: ${{ github.event.head_commit.message }}
@@ -195,3 +196,13 @@ jobs:
             exit 0
           fi
           npx eas-cli@latest update --channel "$PROFILE" --platform ios --environment "$EAS_ENV" --message "$MESSAGE" --non-interactive
+          echo "published=true" >> "$GITHUB_OUTPUT"
+
+      # OTA 번들은 EAS 빌드를 안 거쳐 소스맵을 따로 올림. 실패해도 OTA는 이미 나갔으므로 배포는 성공으로 둠
+      - name: Upload OTA source maps
+        if: steps.ota.outputs.published == 'true'
+        continue-on-error: true
+        env:
+          HOG_PERSONAL_API_KEY: ${{ secrets.HOG_PERSONAL_API_KEY }}
+          HOG_PROJECT_ID: '851500'
+        run: pnpm exec hog error-tracking upload dist --kind hermes

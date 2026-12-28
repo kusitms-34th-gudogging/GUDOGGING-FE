@@ -40,6 +40,7 @@
 - 토큰·폰트: `.claude/docs/design-tokens.md`
 - API 연동: `.claude/rules/data-fetching.md`
 - GA 이벤트 추가·수정: `.claude/docs/analytics.md`
+- 에러 수집·디스코드 에러 알림: `.claude/docs/error-tracking.md`
 - 테스트: `.claude/skills/add-test/SKILL.md`
 - 성능 측정(렌더 수·API 요청 수): `.claude/docs/performance.md`
 - 커밋·PR: `.claude/skills/commit/SKILL.md` · `.claude/skills/pr/SKILL.md`

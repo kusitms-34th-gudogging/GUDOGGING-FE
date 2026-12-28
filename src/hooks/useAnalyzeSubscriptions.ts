@@ -55,6 +55,7 @@ const analyze = async (path: string, signal: AbortSignal, body?: FormData) => {
     method: 'POST',
     body,
     signal,
+    timeout: 180_000, // 이미지·메일 분석은 오래 걸림
   });
   return candidates.map(toFound);
 };

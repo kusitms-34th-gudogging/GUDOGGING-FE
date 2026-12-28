@@ -7,11 +7,13 @@
     "staging": {
       "autoIncrement": true,
       "channel": "staging",
-      "environment": "preview"
+      "environment": "preview",
+      "env": { "HOG_PROJECT_ID": "851500" }
     },
     "production": {
       "autoIncrement": true,
-      "channel": "production"
+      "channel": "production",
+      "env": { "HOG_PROJECT_ID": "851500" }
     }
   },
   "submit": {

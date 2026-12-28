@@ -2,7 +2,7 @@
   "expo": {
     "name": "구도깅",
     "slug": "gudogging-fe",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./src/assets/images/icon.png",
     "scheme": "gudoggingfe",
@@ -10,7 +10,8 @@
     "ios": {
       "bundleIdentifier": "com.subscribers.gudogging",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "com.posthog.posthog.CAPTURE_PUSH_NOTIFICATION_OPENED": false
       },
       "usesAppleSignIn": true,
       "entitlements": {
@@ -93,6 +94,7 @@
       ],
       "@react-native-firebase/app",
       "@react-native-firebase/messaging",
+      "posthog-react-native/expo",
       [
         "expo-build-properties",
         {
