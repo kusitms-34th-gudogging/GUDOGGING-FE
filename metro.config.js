@@ -1,7 +1,8 @@
-const { getDefaultConfig } = require('expo/metro-config');
 const { withNativeWind } = require('nativewind/metro');
+const { getPostHogExpoConfig } = require('posthog-react-native/metro');
 
-const config = getDefaultConfig(__dirname);
+// Expo 기본 설정 + 번들과 소스맵을 잇는 id (.claude/docs/error-tracking.md)
+const config = getPostHogExpoConfig(__dirname);
 const { transformer, resolver } = config;
 
 config.transformer = {
