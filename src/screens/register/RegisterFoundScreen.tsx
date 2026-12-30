@@ -3,12 +3,9 @@ import { View } from 'react-native';
 
 import { Cta } from '@/components/common/Cta';
 import { ScreenTitle } from '@/components/common/ScreenTitle';
-import { Text } from '@/components/common/Text';
 import { ToastOutlet } from '@/components/common/ToastProvider';
 import { TopBar } from '@/components/common/TopBar';
-import { AddServiceRow } from '@/components/register/AddServiceRow';
-import { FadeScrollView } from '@/components/register/FadeScrollView';
-import { PaymentListItem } from '@/components/register/PaymentListItem';
+import { PaymentSections } from '@/components/register/PaymentSections';
 import type { PaymentInfo } from '@/constants/services';
 import { useCreateSubscriptions } from '@/hooks/useCreateSubscriptions';
 import {
@@ -87,63 +84,20 @@ export const RegisterFoundScreen = () => {
           title={'찾은 구독 정보를\n확인해 주세요.'}
           description="구독이 아닌 항목은 제외할 수 있어요."
         />
-        {/* 구분선이 화면 끝까지 가게 스크롤 영역은 화면 폭, 좌우 여백은 내용에. 섹션과 구분선 사이 24 (Figma A-09) */}
-        <FadeScrollView
-          className="-mx-screen-x max-h-[402px] shrink"
-          contentContainerClassName="gap-inset-lg px-screen-x"
-        >
-          {needCheck.length > 0 && (
-            <>
-              <View className="gap-stack-md">
-                <Text className="px-s2 text-text-primary text-body3-semibold">
-                  확인 필요{' '}
-                  <Text className="text-text-error text-body3-bold">{needCheck.length}</Text>
-                </Text>
-                <View className="gap-inline-sm">
-                  {needCheck.map((f) => (
-                    <PaymentListItem
-                      key={f.id}
-                      name={f.name}
-                      logoUrl={f.logoUrl}
-                      // 스크린샷은 서비스명도 확인 대상이라 '구독 정보', Gmail은 '결제 정보' (설계서 A-09·A-13)
-                      emptySubtitle={
-                        foundSource === 'GMAIL' ? '결제 정보 입력 필요' : '구독 정보 입력 필요'
-                      }
-                      onEdit={() => edit(f.id)}
-                      showChevron
-                    />
-                  ))}
-                </View>
-              </View>
-              {/* 구분선 0.5는 토큰 없음 (border 최소 1) */}
-              <View className="-mx-screen-x h-[0.5px] bg-bg-muted" />
-            </>
-          )}
-          <View className="gap-stack-md">
-            <Text className="text-text-primary text-body3-semibold">
-              등록 가능 <Text className="text-body3-bold">{ready.length}</Text>
-            </Text>
-            <View className="gap-stack-sm">
-              {ready.map((f) => (
-                <PaymentListItem
-                  key={f.id}
-                  name={f.name}
-                  logoUrl={f.logoUrl}
-                  payment={f.payment}
-                  emptySubtitle=""
-                  onEdit={() => edit(f.id)}
-                  showCheckBox
-                  checked={checked.has(f.id)}
-                  onCheckedChange={(next) => toggle(f.id, next)}
-                />
-              ))}
-              <AddServiceRow
-                label="구독 추가하기"
-                onPress={() => router.push({ pathname: '/register/select', params: { more: '1' } })}
-              />
-            </View>
-          </View>
-        </FadeScrollView>
+        {/* 섹션과 구분선 사이 24 (Figma A-09) */}
+        <PaymentSections
+          needCheck={needCheck}
+          ready={ready}
+          paymentOf={(f) => f.payment}
+          // 스크린샷은 서비스명도 확인 대상이라 '구독 정보', Gmail은 '결제 정보' (설계서 A-09·A-13)
+          needCheckSubtitle={
+            foundSource === 'GMAIL' ? '결제 정보 입력 필요' : '구독 정보 입력 필요'
+          }
+          isChecked={(id) => checked.has(id)}
+          onToggle={toggle}
+          onEdit={edit}
+          onAdd={() => router.push({ pathname: '/register/select', params: { more: '1' } })}
+        />
         {/* 등록 실패 토스트는 CTA 위 8 (Figma A-07 에러처리와 통일) */}
         <ToastOutlet className="bottom-0 pb-stack-sm" />
       </View>

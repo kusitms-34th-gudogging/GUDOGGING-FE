@@ -8,7 +8,7 @@ import { Cta } from '@/components/common/Cta';
 import { Dial } from '@/components/common/Dial';
 import { Dropdown } from '@/components/common/Dropdown';
 import { OptionCard } from '@/components/common/OptionCard';
-import { QueryState } from '@/components/common/QueryState';
+import { ScreenQueryState } from '@/components/common/QueryState';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Text } from '@/components/common/Text';
 import { TextField } from '@/components/common/TextField';
@@ -31,7 +31,7 @@ import { useServices } from '@/hooks/useServices';
 import { useSubscription } from '@/hooks/useSubscriptions';
 import { useToast } from '@/hooks/useToast';
 import { useUpdateSubscription } from '@/hooks/useUpdateSubscription';
-import { startOfToday } from '@/utils/date';
+import { dotDate, startOfToday } from '@/utils/date';
 import { fillName } from '@/utils/josa';
 
 const CATEGORIES = [
@@ -58,9 +58,6 @@ const CYCLE_UNITS = [
   { unit: '년', example: 'ex) 1년마다 결제돼요' },
 ];
 
-const formatDate = (d: Date) =>
-  `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
-
 interface RegisterServiceInputScreenProps {
   // 없으면 직접 입력으로 새 구독 추가 (A-02 직접 입력하기)
   serviceId?: string;
@@ -84,12 +81,7 @@ export const RegisterServiceInputScreen = (props: RegisterServiceInputScreenProp
   const prev = useSubscription(existingId);
   const waiting = existingId && services.data ? prev : services;
   if (!services.data || (existingId && !prev.data)) {
-    return (
-      <View className="pt-safe flex-1 bg-bg-default">
-        <QueryState isError={waiting.isError} onRetry={waiting.refetch} />
-        <ToastOutlet placement="bottom" />
-      </View>
-    );
+    return <ScreenQueryState isError={waiting.isError} onRetry={waiting.refetch} />;
   }
   return (
     <ServiceInputForm
@@ -304,7 +296,7 @@ const ServiceInputForm = ({
                 testID="register-input-date"
                 label="다음 결제일"
                 placeholder="다음 결제일을 선택해 주세요"
-                value={nextDate && formatDate(nextDate)}
+                value={nextDate && dotDate(nextDate)}
                 showIcon={false}
                 error={unchecked.has('NEXT_BILLING_DATE')}
                 helper={REVIEW_HELPER.NEXT_BILLING_DATE}

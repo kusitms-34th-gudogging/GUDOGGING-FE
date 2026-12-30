@@ -1,5 +1,6 @@
-import type { PaidAt } from '@/constants/services';
-import type { HomeSubscription } from '@/utils/homeSummary';
+import type { PaidAt, PaymentInfo } from '@/constants/services';
+import type { HomeSubscription } from '@/types/subscription';
+import { formatDate } from '@/utils/date';
 
 // API 코드값 ↔ 화면에서 쓰는 값
 
@@ -64,3 +65,16 @@ export const toCategoryCode = (label?: string): ApiCategory =>
 export const toCycleUnitCode = (unit: string) =>
   invert(CYCLE_UNIT)[unit as HomeSubscription['unit']] ?? 'MONTH';
 export const toPaymentMethodCode = (paidAt: PaidAt) => invert(PAID_AT_OF)[paidAt];
+
+export type SubscriptionInput = PaymentInfo & { name: string };
+
+// 구독 정보 수정·재등록 요청 바디 (두 API 필드 정의가 같음, 명세). 사전 등록 서비스면 serviceName은 서버가 무시
+export const toSubscriptionBody = (p: SubscriptionInput) => ({
+  serviceName: p.name,
+  category: toCategoryCode(p.category),
+  amount: p.amount,
+  billingCycleValue: p.cycle,
+  billingCycleUnit: toCycleUnitCode(p.unit),
+  nextBillingDate: formatDate(p.nextDate),
+  paymentMethod: toPaymentMethodCode(p.paidAt),
+});

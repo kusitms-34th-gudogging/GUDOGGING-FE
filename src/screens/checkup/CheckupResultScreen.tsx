@@ -7,7 +7,7 @@ import { UsageBreath } from '@/components/checkup/UsageBreath';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { ListItem } from '@/components/common/ListItem';
-import { QueryState } from '@/components/common/QueryState';
+import { ScreenQueryState } from '@/components/common/QueryState';
 import { Text } from '@/components/common/Text';
 import { ToastOutlet } from '@/components/common/ToastProvider';
 import { TopBar } from '@/components/common/TopBar';
@@ -42,12 +42,7 @@ export const CheckupResultScreen = ({ checkupId }: CheckupResultScreenProps) => 
   }, [serviceName, category, score]);
 
   if (!data) {
-    return (
-      <View className="pt-safe flex-1 bg-bg-default">
-        <QueryState isError={isError} onRetry={refetch} />
-        <ToastOutlet placement="bottom" />
-      </View>
-    );
+    return <ScreenQueryState isError={isError} onRetry={refetch} />;
   }
 
   // 활용도(%)·같은 카테고리 지출·더 싸게(번들 추천, 없으면 영역 숨김)는 서버가 계산

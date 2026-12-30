@@ -4,8 +4,8 @@ import type { CalendarDaySubscription } from '@/components/calendar/CalendarDay'
 import { type PaidAt, serviceLogo } from '@/constants/services';
 import { useIsLoggedIn } from '@/hooks/useSession';
 import { request } from '@/lib/request';
+import type { HomeSubscription } from '@/types/subscription';
 import { type ApiCycleUnit, type ApiPaymentMethod, CYCLE_UNIT, PAID_AT_OF } from '@/utils/apiCodes';
-import type { HomeSubscription } from '@/utils/homeSummary';
 
 interface CalendarResponse {
   currentMonthTotal: number;

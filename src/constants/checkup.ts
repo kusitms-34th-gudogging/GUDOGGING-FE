@@ -25,9 +25,18 @@ export interface CheckupQuestion {
 interface CheckupCategoryConfig {
   asset: ComponentType<SvgProps>;
   // 해지 이유(K-90): 잘 안 씀 · 구독료 부담 · [카테고리별 부족한 점] · 다른 서비스로 옮김 · [목적 달성]
-  // 순서가 해지 이유 코드(RARELY_USED~GOAL_ACHIEVED) 순서 (hooks/useDecideCheckup)
+  // 순서가 해지 이유 코드(CANCEL_REASON_CODES) 순서
   cancelReasons: string[];
 }
+
+// 해지 이유 코드. 아래 cancel()이 만드는 cancelReasons 배열 순서와 같음. 직접 입력은 CUSTOM
+export const CANCEL_REASON_CODES = [
+  'RARELY_USED',
+  'PRICE_BURDEN',
+  'LACKING',
+  'SWITCHING',
+  'GOAL_ACHIEVED',
+] as const;
 
 const cancel = ([unused, lacking, done]: string[]) => [
   unused,

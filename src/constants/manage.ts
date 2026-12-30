@@ -1,5 +1,5 @@
 import type { PaidAt } from '@/constants/services';
-import type { HomeSubscription } from '@/utils/homeSummary';
+import type { HomeSubscription } from '@/types/subscription';
 
 interface SubscriptionDetailBase extends HomeSubscription {
   logoUrl?: string;

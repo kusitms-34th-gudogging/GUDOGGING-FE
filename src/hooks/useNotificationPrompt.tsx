@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Modal } from 'react-native';
 
-import { NotificationSheet } from '@/components/register/NotificationSheet';
+import { NotificationSheet } from '@/components/common/NotificationSheet';
 import { useRegisterPushToken } from '@/hooks/useRegisterPushToken';
 import { useUpdateNotificationSettings } from '@/hooks/useUpdateNotificationSettings';
 import {

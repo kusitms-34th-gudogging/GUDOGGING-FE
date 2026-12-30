@@ -39,3 +39,12 @@ jest.mock('@react-native-firebase/analytics', () => {
   const analytics = { logEvent: jest.fn(async () => {}) };
   return { getAnalytics: () => analytics, setUserId: jest.fn(async () => {}) };
 });
+// PostHog도 네이티브 모듈이라 쓰는 함수만 대신함. 보낸 에러는 posthog.captureException으로 확인
+jest.mock('posthog-react-native', () => ({
+  __esModule: true,
+  default: jest.fn(() => ({
+    captureException: jest.fn(),
+    registerForSession: jest.fn(async () => {}),
+    addExceptionStep: jest.fn(),
+  })),
+}));

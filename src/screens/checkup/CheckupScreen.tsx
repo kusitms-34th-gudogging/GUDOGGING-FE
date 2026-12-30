@@ -8,7 +8,7 @@ import { Button } from '@/components/common/Button';
 import { Chip } from '@/components/common/Chip';
 import { Cta } from '@/components/common/Cta';
 import { OptionCard } from '@/components/common/OptionCard';
-import { QueryState } from '@/components/common/QueryState';
+import { ScreenQueryState } from '@/components/common/QueryState';
 import { Text } from '@/components/common/Text';
 import { TextArea } from '@/components/common/TextArea';
 import { ToastOutlet } from '@/components/common/ToastProvider';
@@ -44,12 +44,7 @@ export const CheckupScreen = ({ id, from = 'detail' }: CheckupScreenProps) => {
   const { onFinishHydration, hasHydrated } = useCheckupDraft.persist;
   const hydrated = useSyncExternalStore(onFinishHydration, hasHydrated);
   if (!data) {
-    return (
-      <View className="pt-safe flex-1 bg-bg-default">
-        <QueryState isError={isError} onRetry={refetch} />
-        <ToastOutlet placement="bottom" />
-      </View>
-    );
+    return <ScreenQueryState isError={isError} onRetry={refetch} />;
   }
   // 화면에 있는 중 결제 주기가 바뀌면(폼 재조회) 진행 상태를 새 주기 기준으로 다시 시작
   return hydrated ? (

@@ -5,13 +5,13 @@ import {
   useQuery,
 } from '@tanstack/react-query';
 
-import { CHECKUP_CATEGORIES, toCheckupCategory } from '@/constants/checkup';
+import { CANCEL_REASON_CODES, CHECKUP_CATEGORIES, toCheckupCategory } from '@/constants/checkup';
 import type { SubscriptionDetail } from '@/constants/manage';
 import { calendarKeys } from '@/hooks/useCalendar';
-import { CANCEL_REASON_CODES } from '@/hooks/useDecideCheckup';
 import { homeKeys } from '@/hooks/useHome';
 import { useIsLoggedIn } from '@/hooks/useSession';
 import { request } from '@/lib/request';
+import type { HomeSubscription } from '@/types/subscription';
 import {
   type ApiCategory,
   type ApiCycleUnit,
@@ -23,7 +23,6 @@ import {
   PAID_AT_OF,
 } from '@/utils/apiCodes';
 import { formatDate, parseDate } from '@/utils/date';
-import type { HomeSubscription } from '@/utils/homeSummary';
 
 type CancelReasonCode = (typeof CANCEL_REASON_CODES)[number];
 
@@ -186,25 +185,31 @@ const cancelReasonLines = (
 const cycleCheckupIdOf = (s: SubscriptionDetailResponse) =>
   s.checkedThisCycle ? s.latestCheckup?.checkupId : undefined;
 
+// 구독 상세와 캘린더 결제 상세가 같이 쓰는 필드
+const detailBase = (s: SubscriptionDetailResponse) => ({
+  id: s.subscriptionId,
+  name: s.serviceName,
+  logoUrl: s.logoUrl ?? undefined,
+  amount: s.amount,
+  cycle: s.billingCycleValue,
+  unit: CYCLE_UNIT[s.billingCycleUnit],
+  paidAt: PAID_AT_OF[s.paymentMethod],
+  startedAt: parseDate(s.startedAt),
+  yearlyAmount: s.yearlyAmount,
+});
+
+const answers = (c: CheckupAnswers) => ({
+  usage: c.usageAnswer,
+  satisfaction: c.satisfactionAnswer,
+  plan: c.planAnswer,
+});
+
 const toDetail = (s: SubscriptionDetailResponse): SubscriptionDetail => {
   const base = {
-    id: s.subscriptionId,
-    name: s.serviceName,
-    logoUrl: s.logoUrl ?? undefined,
-    amount: s.amount,
-    cycle: s.billingCycleValue,
-    unit: CYCLE_UNIT[s.billingCycleUnit],
+    ...detailBase(s),
     nextDate: s.nextBillingDate ? parseDate(s.nextBillingDate) : undefined,
     category: CATEGORY_LABEL[s.category],
-    paidAt: PAID_AT_OF[s.paymentMethod],
-    startedAt: parseDate(s.startedAt),
-    yearlyAmount: s.yearlyAmount,
   };
-  const answers = (c: CheckupAnswers) => ({
-    usage: c.usageAnswer,
-    satisfaction: c.satisfactionAnswer,
-    plan: c.planAnswer,
-  });
   if (s.status === 'ENDED') {
     const c = s.latestCheckup;
     return {
@@ -293,25 +298,15 @@ export const useCalendarPaymentDetail = (id: string, date: Date) => {
       // 서버는 해지일 당일도 구독 중으로 주지만, 해지한 날을 눌렀을 때 구독 중으로 보이면 안 돼서 해지일부터 종료로 봄
       const endedOnDate = s.canceledAt !== null && s.canceledAt <= baseDate;
       return {
-        id: s.subscriptionId,
-        name: s.serviceName,
-        logoUrl: s.logoUrl ?? undefined,
-        yearlyAmount: s.yearlyAmount,
-        amount: s.amount,
-        cycle: s.billingCycleValue,
-        unit: CYCLE_UNIT[s.billingCycleUnit],
+        ...detailBase(s),
         categoryLabel: CATEGORY_LABEL[s.category],
-        paidAt: PAID_AT_OF[s.paymentMethod],
-        startedAt: parseDate(s.startedAt),
         nextDate: s.nextBillingDate && !endedOnDate ? parseDate(s.nextBillingDate) : undefined,
         canceled: s.canceledAt !== null,
         lastCheckup: c
           ? {
               checkedAt: parseDate(c.checkedAt),
               result: formatStage(c.stage, c.score),
-              usage: c.usageAnswer,
-              satisfaction: c.satisfactionAnswer,
-              plan: c.planAnswer,
+              ...answers(c),
               memo: c.memo ?? undefined,
             }
           : undefined,

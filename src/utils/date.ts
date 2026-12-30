@@ -15,6 +15,12 @@ export const dDayLabel = (dDay: number) => (dDay === 0 ? 'D-day' : `D-${dDay}`);
 
 export const startOfToday = () => new Date(new Date().setHours(0, 0, 0, 0));
 
+// 화면 표시용: 11월 20일 · 2026년 11월 20일 · 2026.11.20
+export const monthDay = (d: Date) => `${d.getMonth() + 1}월 ${d.getDate()}일`;
+export const fullDate = (d: Date) => `${d.getFullYear()}년 ${monthDay(d)}`;
+export const dotDate = (d: Date) =>
+  [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('.');
+
 export const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 
 // 캘린더 달을 이어진 번호(page)로 다뤄서 스와이프 위치를 page × 화면 폭으로 계산

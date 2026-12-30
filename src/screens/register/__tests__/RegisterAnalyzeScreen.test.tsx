@@ -191,10 +191,14 @@ it('Gmail은 A-11에서 받은 인증 코드로 연동한 뒤 결제 메일을 �
 });
 
 it('분석 중에 뒤로 가면 Gmail 연결은 두고 분석 요청을 취소한다', async () => {
-  mockApi({
+  const fetchSpy = mockApi({
     'POST /api/v1/gmail/connection': { status: 'CONNECTED', connected: true, email: 'a@gmail.com' },
-    'POST /api/v1/gmail/analyses': { candidates: [candidate()] },
   });
+  // 분석은 응답이 안 온 상태로 둠
+  const respond = fetchSpy.getMockImplementation()!;
+  fetchSpy.mockImplementation((input, init) =>
+    String(input).endsWith('/analyses') ? new Promise(() => {}) : respond(input, init),
+  );
   await renderAnalyze('gmail');
   await waitFor(() => expect(calls()).toHaveLength(2));
 
@@ -204,7 +208,7 @@ it('분석 중에 뒤로 가면 Gmail 연결은 두고 분석 요청을 취소�
   const [connection, analysis] = calls().map(([, init]) => init?.signal);
   expect(analysis?.aborted).toBe(true);
   expect(calls().some(([, init]) => init?.method === 'DELETE')).toBe(false);
-  expect(connection).toBe(analysis);
+  expect(connection?.aborted).toBe(false);
   await act(() => jest.advanceTimersByTime(1500));
   expect(screen).toHavePathname('/register/gmail');
   expect(useRegisterDraft.getState().found).toEqual([]);

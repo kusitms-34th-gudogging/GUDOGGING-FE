@@ -195,6 +195,24 @@ module.exports = defineConfig([
     files: ['src/lib/request.ts'],
     rules: { 'no-restricted-globals': 'off' },
   },
+  // 목서버 고정 날짜 금지: 날짜가 지나면 화면 분류가 바뀌어 E2E가 깨짐 (#135)
+  {
+    files: ['mocks/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...[
+          'Literal[value=/^[0-9]{4}-[0-9]{2}-[0-9]{2}/]',
+          'TemplateElement[value.raw=/^[0-9]{4}-[0-9]{2}-[0-9]{2}/]',
+          // new Date(2026, 11, 18)처럼 연도를 숫자로 적은 경우
+          "NewExpression[callee.name='Date'] > Literal:first-child[value>=1000]",
+        ].map((selector) => ({
+          selector,
+          message: '고정 날짜 금지 → mocks/db.ts의 fromToday(일, 월)',
+        })),
+      ],
+    },
+  },
   // 가짜 테스트 금지 (unit-test.md 팀 규칙 중 기계로 잡히는 것)
   {
     files: ['**/__tests__/**'],

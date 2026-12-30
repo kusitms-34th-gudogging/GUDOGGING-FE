@@ -65,6 +65,11 @@ export const toDate = (s: string) => {
 export const toIso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const today = () => toDate(toIso(new Date()));
+// 목 데이터 날짜는 고정값 대신 이걸로. 고정 날짜는 지나는 순간 화면 분류가 바뀌어 E2E가 깨짐
+export const fromToday = (days: number, months = 0) => {
+  const d = today();
+  return toIso(new Date(d.getFullYear(), d.getMonth() + months, d.getDate() + days));
+};
 export const nowIso = () => new Date().toISOString().slice(0, 19);
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -146,10 +151,6 @@ export const scoreCheckup = ({
 
 // 서버를 켜면 기본으로 있는 구독 1건. 결제일은 오늘 기준이라 언제 켜도 '다가오는 결제'에 보임
 // id는 고정 알림의 subscriptionId와 같아서 알림을 누르면 이 구독으로 감
-const seedDate = (days: number, months = 0) => {
-  const d = today();
-  return toIso(new Date(d.getFullYear(), d.getMonth() + months, d.getDate() + days));
-};
 db.subscriptions.push({
   subscriptionId: '3f2b8c1e-5a4d-4e7b-9c21-000000000001',
   serviceId: '5e1c9a07-5a4d-4e7b-9c21-000000000001',
@@ -159,9 +160,9 @@ db.subscriptions.push({
   amount: 13500,
   billingCycleValue: 1,
   billingCycleUnit: 'MONTH',
-  nextBillingDate: seedDate(3),
+  nextBillingDate: fromToday(3),
   paymentMethod: 'APP_STORE',
-  startedAt: seedDate(3, -6),
+  startedAt: fromToday(3, -6),
   status: 'ACTIVE',
   canceledAt: null,
   isSteady: false,
@@ -178,17 +179,17 @@ db.subscriptions.push({
   amount: 7900,
   billingCycleValue: 1,
   billingCycleUnit: 'MONTH',
-  nextBillingDate: seedDate(-10),
+  nextBillingDate: fromToday(-10),
   paymentMethod: 'WEB_DIRECT',
-  startedAt: seedDate(-10, -6),
+  startedAt: fromToday(-10, -6),
   status: 'ENDED',
-  canceledAt: seedDate(-10),
+  canceledAt: fromToday(-10),
   isSteady: false,
 });
 db.checkups.push({
   checkupId: 'b1d7a2c4-5a4d-4e7b-9c21-000000000099',
   subscriptionId: '3f2b8c1e-5a4d-4e7b-9c21-000000000099',
-  checkedAt: seedDate(-12),
+  checkedAt: fromToday(-12),
   answers: { USAGE: 1, SATISFACTION: 1, PLAN: 1 },
   answerTexts: { USAGE: '안 봤어요', SATISFACTION: '많이 아까워요', PLAN: '안 쓸 거예요' },
   memo: '볼 게 없어서 해지',

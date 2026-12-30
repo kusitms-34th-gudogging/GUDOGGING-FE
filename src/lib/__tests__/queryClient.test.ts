@@ -1,6 +1,8 @@
+import { LoginCanceledError } from '@/hooks/useLogin';
 import { useRegisterDraft } from '@/hooks/useRegisterDraft';
 import { sessionKeys } from '@/hooks/useSession';
 import { authToken } from '@/lib/authToken';
+import { posthog } from '@/lib/errorTracking';
 import { queryClient } from '@/lib/queryClient';
 import { request } from '@/lib/request';
 import { apiError, mockApi } from '@/lib/testing';
@@ -46,4 +48,18 @@ it('401이 아닌 실패는 로그인 상태를 유지한다', async () => {
     .catch(() => {});
 
   expect(queryClient.getQueryData(sessionKeys.all)).toBe(true);
+  expect(posthog.captureException).toHaveBeenCalledTimes(1);
+});
+
+it('로그인 창을 닫은 건 에러로 보내지 않는다', async () => {
+  jest.mocked(posthog.captureException).mockClear();
+  const mutation = queryClient.getMutationCache().build(queryClient, {
+    mutationFn: () => Promise.reject(new LoginCanceledError()),
+    networkMode: 'always',
+    gcTime: Infinity,
+  });
+
+  await mutation.execute(undefined).catch(() => {});
+
+  expect(posthog.captureException).not.toHaveBeenCalled();
 });
